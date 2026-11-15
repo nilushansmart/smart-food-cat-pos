@@ -33,6 +33,7 @@ import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import RestaurantMenuIcon from '@mui/icons-material/RestaurantMenu';
 import DonutLargeIcon from '@mui/icons-material/DonutLarge';
 import PaymentsIcon from '@mui/icons-material/Payments';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import TrendingDownIcon from '@mui/icons-material/TrendingDown';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';

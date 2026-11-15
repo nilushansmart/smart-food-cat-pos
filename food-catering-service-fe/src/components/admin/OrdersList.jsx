@@ -3,6 +3,7 @@ import {
   Box,
   Typography,
   Card,
+  Chip,
   Table,
   TableBody,
   TableCell,

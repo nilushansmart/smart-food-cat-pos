@@ -135,6 +135,10 @@ public class OrderServiceImpl implements OrderService {
                         .build());
             }
 
+            if (!menuItem.isAvailable()) {
+                throw new BadRequestException("Menu item '" + menuItem.getName() + "' is currently unavailable");
+            }
+
             int qty = itemReq.getQuantity() != null && itemReq.getQuantity() > 0 ? itemReq.getQuantity() : 1;
             BigDecimal unitPrice = itemReq.getUnitPrice() != null && itemReq.getUnitPrice().compareTo(BigDecimal.ZERO) > 0
                     ? itemReq.getUnitPrice()

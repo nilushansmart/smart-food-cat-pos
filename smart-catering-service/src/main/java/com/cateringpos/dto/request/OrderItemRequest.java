@@ -23,5 +23,11 @@ public class OrderItemRequest {
     private Integer quantity = 1;
 
     private String specialNote;
+
+    public OrderItemRequest(Long menuItemId, Integer quantity, String specialNote) {
+        this.menuItemId = menuItemId;
+        this.quantity = quantity;
+        this.specialNote = specialNote;
+    }
 }
 

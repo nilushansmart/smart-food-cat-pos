@@ -15,6 +15,7 @@ import {
   useTheme,
   Chip,
   Tooltip,
+  Divider,
 } from '@mui/material';
 import LocalFireDepartmentIcon from '@mui/icons-material/LocalFireDepartment';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
