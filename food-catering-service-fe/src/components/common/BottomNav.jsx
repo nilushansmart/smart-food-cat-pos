@@ -17,6 +17,7 @@ import HomeIcon from '@mui/icons-material/Home';
 import ShoppingBagIcon from '@mui/icons-material/ShoppingBag';
 import TimelineIcon from '@mui/icons-material/Timeline';
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
+import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import { useApp } from '../../context/AppContext';
 
 export const BottomNav = ({ onOpenMoreMenu }) => {
@@ -61,6 +62,20 @@ export const BottomNav = ({ onOpenMoreMenu }) => {
         return [
           { id: 'kitchen-display', label: 'Live Board', icon: <SoupKitchenIcon /> },
           { id: 'kitchen-history', label: 'Completed', icon: <HistoryIcon /> },
+        ];
+      case 'Delivery':
+        return [
+          { id: 'delivery-admin', label: 'Routes', icon: <LocalShippingIcon /> },
+          {
+            id: 'orders',
+            label: 'Orders',
+            icon: (
+              <Badge badgeContent={pendingCount} color="error">
+                <ReceiptLongIcon />
+              </Badge>
+            ),
+          },
+          { id: 'tracking', label: 'Tracking', icon: <TimelineIcon /> },
         ];
       case 'Customer':
         return [

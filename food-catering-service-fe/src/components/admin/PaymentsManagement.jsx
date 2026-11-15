@@ -14,15 +14,7 @@ import {
   TableRow,
   Stack,
   useTheme,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
 } from '@mui/material';
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-import ReceiptIcon from '@mui/icons-material/Receipt';
-import LockIcon from '@mui/icons-material/Lock';
-import AccountBalanceIcon from '@mui/icons-material/AccountBalance';
 import { useApp } from '../../context/AppContext';
 
 export const PaymentsManagement = () => {
@@ -150,53 +142,66 @@ export const PaymentsManagement = () => {
               </TableRow>
             </TableHead>
             <TableBody>
-              {filteredPayments.map((p) => (
-                <TableRow key={p.id} hover>
-                  <TableCell sx={{ fontWeight: 700 }}>{p.id}</TableCell>
-                  <TableCell>{p.orderId}</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>{p.customerName}</TableCell>
-                  <TableCell>
-                    <Chip
-                      label={p.method}
-                      size="small"
-                      sx={{ bgcolor: 'rgba(2,132,199,0.08)', color: '#0284C7', fontWeight: 600 }}
-                    />
-                  </TableCell>
-                  <TableCell sx={{ fontWeight: 800, color: '#EA580C' }}>
-                    Rs. {p.amount?.toLocaleString()}
-                  </TableCell>
-                  <TableCell>
-                    <Chip
-                      label={p.status}
-                      size="small"
-                      sx={{
-                        fontWeight: 700,
-                        bgcolor:
-                          p.status === 'Paid'
-                            ? 'rgba(22,163,74,0.1)'
-                            : p.status === 'Pending'
-                            ? 'rgba(234,179,8,0.1)'
-                            : 'rgba(220,38,38,0.1)',
-                        color:
-                          p.status === 'Paid'
-                            ? '#16A34A'
-                            : p.status === 'Pending'
-                            ? '#CA8A04'
-                            : '#DC2626',
-                      }}
-                    />
-                  </TableCell>
-                  <TableCell sx={{ textAlign: 'right' }}>
-                    <Button
-                      size="small"
-                      onClick={() => showToast(`Payment receipt for ${p.id} downloaded`, 'info')}
-                      sx={{ textTransform: 'none', fontWeight: 700 }}
-                    >
-                      Receipt
-                    </Button>
+              {filteredPayments.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={7} align="center" sx={{ py: 6 }}>
+                    <Typography variant="body1" sx={{ fontWeight: 700, mb: 0.5, color: theme.palette.text.secondary }}>
+                      No payment transactions recorded
+                    </Typography>
+                    <Typography variant="caption" sx={{ color: theme.palette.text.secondary }}>
+                      Online PayHere transactions and manual settlements will be logged here.
+                    </Typography>
                   </TableCell>
                 </TableRow>
-              ))}
+              ) : (
+                filteredPayments.map((p) => (
+                  <TableRow key={p.id} hover>
+                    <TableCell sx={{ fontWeight: 700 }}>{p.id}</TableCell>
+                    <TableCell>{p.orderId}</TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>{p.customerName}</TableCell>
+                    <TableCell>
+                      <Chip
+                        label={p.method}
+                        size="small"
+                        sx={{ bgcolor: 'rgba(2,132,199,0.08)', color: '#0284C7', fontWeight: 600 }}
+                      />
+                    </TableCell>
+                    <TableCell sx={{ fontWeight: 800, color: '#EA580C' }}>
+                      Rs. {p.amount?.toLocaleString()}
+                    </TableCell>
+                    <TableCell>
+                      <Chip
+                        label={p.status}
+                        size="small"
+                        sx={{
+                          fontWeight: 700,
+                          bgcolor:
+                            p.status === 'Paid'
+                              ? 'rgba(22,163,74,0.1)'
+                              : p.status === 'Pending'
+                              ? 'rgba(234,179,8,0.1)'
+                              : 'rgba(220,38,38,0.1)',
+                          color:
+                            p.status === 'Paid'
+                              ? '#16A34A'
+                              : p.status === 'Pending'
+                              ? '#CA8A04'
+                              : '#DC2626',
+                        }}
+                      />
+                    </TableCell>
+                    <TableCell sx={{ textAlign: 'right' }}>
+                      <Button
+                        size="small"
+                        onClick={() => showToast(`Payment receipt for ${p.id} downloaded`, 'info')}
+                        sx={{ textTransform: 'none', fontWeight: 700 }}
+                      >
+                        Receipt
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
         </TableContainer>

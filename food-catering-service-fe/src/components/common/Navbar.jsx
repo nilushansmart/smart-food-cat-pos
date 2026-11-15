@@ -25,12 +25,12 @@ import VolumeOffIcon from '@mui/icons-material/VolumeOff';
 import ShoppingBagOutlinedIcon from '@mui/icons-material/ShoppingBagOutlined';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings';
-import BadgeIcon from '@mui/icons-material/Badge';
 import SoupKitchenIcon from '@mui/icons-material/SoupKitchen';
 import PersonOutlinedIcon from '@mui/icons-material/PersonOutlined';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import TimelineIcon from '@mui/icons-material/Timeline';
 import DashboardIcon from '@mui/icons-material/Dashboard';
+import LogoutIcon from '@mui/icons-material/Logout';
 import { useApp } from '../../context/AppContext';
 
 export const Navbar = ({ onOpenCartMobile }) => {
@@ -39,8 +39,8 @@ export const Navbar = ({ onOpenCartMobile }) => {
     toggleDarkMode,
     currentUser,
     switchRole,
+    logout,
     cart,
-    cateringSettings,
     soundEnabled,
     setSoundEnabled,
     currentScreen,
@@ -49,6 +49,7 @@ export const Navbar = ({ onOpenCartMobile }) => {
 
   const theme = useTheme();
   const [roleAnchorEl, setRoleAnchorEl] = useState(null);
+  const [userMenuAnchorEl, setUserMenuAnchorEl] = useState(null);
 
   const totalCartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const totalCartValue = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
@@ -201,7 +202,13 @@ export const Navbar = ({ onOpenCartMobile }) => {
                 <ShoppingBagOutlinedIcon fontSize="small" />
               </Badge>
             }
-            onClick={() => setCurrentScreen('cart')}
+            onClick={() => {
+              if (onOpenCartMobile && window.innerWidth < 900) {
+                onOpenCartMobile();
+              } else {
+                setCurrentScreen('cart');
+              }
+            }}
             sx={{
               backgroundColor: '#F97316',
               '&:hover': { backgroundColor: '#EA580C' },
@@ -217,24 +224,26 @@ export const Navbar = ({ onOpenCartMobile }) => {
             </Typography>
           </Button>
 
-          {/* Admin Dashboard / Suite Quick Switch */}
-          <Button
-            size="small"
-            variant="outlined"
-            startIcon={<DashboardIcon />}
-            onClick={() => setCurrentScreen('dashboard')}
-            sx={{
-              borderRadius: '14px',
-              borderColor: currentScreen === 'dashboard' ? '#3B82F6' : theme.palette.divider,
-              bgcolor: currentScreen === 'dashboard' ? 'rgba(59, 130, 246, 0.08)' : 'transparent',
-              color: currentScreen === 'dashboard' ? '#2563EB' : theme.palette.text.primary,
-              fontWeight: 700,
-              px: { xs: 1, sm: 1.8 },
-              display: { xs: 'none', sm: 'inline-flex' },
-            }}
-          >
-            Admin Suite
-          </Button>
+          {/* Admin Dashboard / Suite Quick Switch (for Admin) */}
+          {currentUser?.role === 'Admin' && (
+            <Button
+              size="small"
+              variant="outlined"
+              startIcon={<DashboardIcon />}
+              onClick={() => setCurrentScreen('dashboard')}
+              sx={{
+                borderRadius: '14px',
+                borderColor: currentScreen === 'dashboard' ? '#3B82F6' : theme.palette.divider,
+                bgcolor: currentScreen === 'dashboard' ? 'rgba(59, 130, 246, 0.08)' : 'transparent',
+                color: currentScreen === 'dashboard' ? '#2563EB' : theme.palette.text.primary,
+                fontWeight: 700,
+                px: { xs: 1, sm: 1.8 },
+                display: { xs: 'none', sm: 'inline-flex' },
+              }}
+            >
+              Admin Suite
+            </Button>
+          )}
 
           {/* Role Switcher */}
           <Tooltip title="Switch Role Perspective">
@@ -251,7 +260,7 @@ export const Navbar = ({ onOpenCartMobile }) => {
                 px: 1.2,
               }}
             >
-              {currentUser?.role}
+              {currentUser?.role || 'Guest'}
             </Button>
           </Tooltip>
 
@@ -270,7 +279,7 @@ export const Navbar = ({ onOpenCartMobile }) => {
               <ListItemIcon><SoupKitchenIcon sx={{ color: '#EA580C' }} /></ListItemIcon>
               <ListItemText primary="Kitchen KDS" secondary="Live Prep & Stock" />
             </MenuItem>
-            <MenuItem onClick={() => { setCurrentScreen('delivery-admin'); handleCloseRoleMenu(); }}>
+            <MenuItem onClick={() => { handleSelectRole('Delivery'); handleCloseRoleMenu(); }}>
               <ListItemIcon><LocalShippingIcon sx={{ color: '#16A34A' }} /></ListItemIcon>
               <ListItemText primary="Delivery Logistics" secondary="Riders & Routes" />
             </MenuItem>
@@ -313,12 +322,82 @@ export const Navbar = ({ onOpenCartMobile }) => {
             </IconButton>
           </Tooltip>
 
-          {/* Avatar */}
-          <Avatar
-            src={currentUser?.avatar}
-            alt={currentUser?.name}
-            sx={{ width: 36, height: 36, border: '2px solid #F97316', display: { xs: 'none', md: 'inline-flex' } }}
-          />
+          {/* User Account / Logout Action */}
+          <Tooltip title="User Profile & Sign Out">
+            <IconButton
+              onClick={(e) => setUserMenuAnchorEl(e.currentTarget)}
+              size="small"
+              sx={{ p: 0.2 }}
+            >
+              <Avatar
+                src={currentUser?.avatar}
+                alt={currentUser?.name}
+                sx={{
+                  width: 36,
+                  height: 36,
+                  border: '2px solid #F97316',
+                  bgcolor: '#F97316',
+                  color: '#fff',
+                  fontWeight: 700,
+                  fontSize: '0.9rem',
+                }}
+              >
+                {currentUser?.name?.charAt(0) || 'U'}
+              </Avatar>
+            </IconButton>
+          </Tooltip>
+
+          {/* User Account Menu */}
+          <Menu
+            anchorEl={userMenuAnchorEl}
+            open={Boolean(userMenuAnchorEl)}
+            onClose={() => setUserMenuAnchorEl(null)}
+            PaperProps={{ sx: { borderRadius: '18px', minWidth: 230, p: 1 } }}
+          >
+            <Box sx={{ px: 1.5, py: 1 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
+                {currentUser?.name || 'Authorized User'}
+              </Typography>
+              <Typography variant="caption" sx={{ color: theme.palette.text.secondary, display: 'block' }}>
+                {currentUser?.email || currentUser?.username}
+              </Typography>
+              <Box sx={{ mt: 0.8 }}>
+                <Typography
+                  variant="caption"
+                  sx={{
+                    px: 1,
+                    py: 0.3,
+                    borderRadius: '8px',
+                    fontWeight: 700,
+                    fontSize: '0.7rem',
+                    bgcolor: 'rgba(249, 115, 22, 0.12)',
+                    color: '#EA580C',
+                    display: 'inline-block',
+                  }}
+                >
+                  Role: {currentUser?.role || 'Customer'}
+                </Typography>
+              </Box>
+            </Box>
+            <Divider sx={{ my: 0.8 }} />
+            <MenuItem
+              onClick={() => {
+                setUserMenuAnchorEl(null);
+                logout();
+              }}
+              sx={{
+                borderRadius: '12px',
+                color: theme.palette.error.main,
+                fontWeight: 700,
+                fontSize: '0.88rem',
+              }}
+            >
+              <ListItemIcon>
+                <LogoutIcon fontSize="small" sx={{ color: theme.palette.error.main }} />
+              </ListItemIcon>
+              <ListItemText primary="Log Out (End Session)" />
+            </MenuItem>
+          </Menu>
         </Stack>
       </Toolbar>
     </AppBar>

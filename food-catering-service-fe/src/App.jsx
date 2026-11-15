@@ -49,6 +49,7 @@ function AppContent() {
     currentScreen,
     toast,
     closeToast,
+    logout,
   } = useApp();
 
   const theme = useMemo(() => getAppTheme(darkMode ? 'dark' : 'light'), [darkMode]);
@@ -56,7 +57,6 @@ function AppContent() {
   // Mobile drawer states
   const [mobileCartOpen, setMobileCartOpen] = useState(false);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
-  const [isLoggedOut, setIsLoggedOut] = useState(false);
 
   // Render current active screen
   const renderScreen = () => {
@@ -123,17 +123,19 @@ function AppContent() {
 
       default:
         if (currentUser?.role === 'Kitchen') return <KitchenDisplay />;
+        if (currentUser?.role === 'Delivery') return <DeliveryManagement />;
         if (currentUser?.role === 'Customer') return <HomePage />;
         if (currentUser?.role === 'Staff') return <POSScreen />;
         return <Dashboard />;
     }
   };
 
-  if (isLoggedOut) {
+  // If user is not authenticated via JWT, FIRST OPEN LOGIN PAGE!
+  if (!currentUser) {
     return (
       <ThemeProvider theme={theme}>
         <CssBaseline />
-        <LoginScreen onLoginSuccess={() => setIsLoggedOut(false)} />
+        <LoginScreen />
       </ThemeProvider>
     );
   }
@@ -159,9 +161,11 @@ function AppContent() {
           {/* Persistent Sidebar on Desktop & Tablet */}
           <Sidebar />
 
-          {/* Dynamic Content View */}
+          {/* Dynamic Content View with smooth animated transitions */}
           <Box
+            key={currentScreen}
             component="main"
+            className="page-entrance"
             sx={{
               flex: 1,
               overflowY: 'auto',
@@ -176,11 +180,11 @@ function AppContent() {
         {/* Mobile Bottom Navigation Bar */}
         <BottomNav onOpenMoreMenu={() => setMobileMoreOpen(true)} />
 
-        {/* Floating Logout / Test Login Button */}
-        <Tooltip title="Switch to Login Screen">
+        {/* Floating Logout Button */}
+        <Tooltip title={`Sign Out (${currentUser?.name})`}>
           <IconButton
             size="small"
-            onClick={() => setIsLoggedOut(true)}
+            onClick={logout}
             sx={{
               position: 'fixed',
               bottom: { xs: 80, md: 24 },
@@ -188,9 +192,11 @@ function AppContent() {
               zIndex: 900,
               backgroundColor: theme.palette.background.paper,
               border: `1px solid ${theme.palette.divider}`,
-              boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+              boxShadow: '0 4px 16px rgba(0,0,0,0.12)',
+              color: '#DC2626',
               '&:hover': {
-                backgroundColor: theme.palette.mode === 'dark' ? '#2A2A2D' : '#F5F5F4',
+                backgroundColor: 'rgba(220, 38, 38, 0.08)',
+                borderColor: '#DC2626',
               },
             }}
           >

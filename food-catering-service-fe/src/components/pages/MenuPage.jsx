@@ -13,84 +13,102 @@ import {
   InputAdornment,
   Stack,
   Dialog,
-  DialogTitle,
   DialogContent,
-  DialogActions,
   IconButton,
   Divider,
   useTheme,
+  Radio,
+  RadioGroup,
+  FormControlLabel,
+  Checkbox,
 } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import AddIcon from '@mui/icons-material/Add';
 import RemoveIcon from '@mui/icons-material/Remove';
 import CloseIcon from '@mui/icons-material/Close';
 import ShoppingBagIcon from '@mui/icons-material/ShoppingBag';
-import FilterAltIcon from '@mui/icons-material/FilterAlt';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import VerifiedIcon from '@mui/icons-material/Verified';
+import LocalFireDepartmentIcon from '@mui/icons-material/LocalFireDepartment';
+import RestaurantIcon from '@mui/icons-material/Restaurant';
+import GroupsIcon from '@mui/icons-material/Groups';
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import { useApp } from '../../context/AppContext';
 
 export const MenuPage = () => {
-  const { menuItems, categories, addToCart, setCurrentScreen } = useApp();
+  const { menuItems, categories, addToCart, cart, setCurrentScreen, cateringSettings } = useApp();
   const theme = useTheme();
 
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
-  const [dietaryFilter, setDietaryFilter] = useState('All'); // 'All', 'Halal', 'Vegetarian', 'Vegan', 'Spicy'
 
-  // Modal Item Detail State
+  // Dish Customizer Modal state
   const [selectedItem, setSelectedItem] = useState(null);
   const [itemQuantity, setItemQuantity] = useState(1);
+  const [doneness, setDoneness] = useState('standard');
+  const [includeChafing, setIncludeChafing] = useState(true);
+  const [includeServingTongs, setIncludeServingTongs] = useState(true);
   const [specialNote, setSpecialNote] = useState('');
 
   const filteredItems = menuItems.filter((item) => {
     const matchesCat = selectedCategory === 'All' || item.category === selectedCategory;
     const matchesSearch =
       item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.description?.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesDiet =
-      dietaryFilter === 'All' ||
-      (item.dietary && item.dietary.some((d) => d.toLowerCase().includes(dietaryFilter.toLowerCase())));
-    return matchesCat && matchesSearch && matchesDiet && item.available;
+      (item.description && item.description.toLowerCase().includes(searchQuery.toLowerCase()));
+    return matchesCat && matchesSearch && item.available;
   });
 
   const handleOpenItem = (item) => {
     setSelectedItem(item);
     setItemQuantity(1);
+    setDoneness('standard');
+    setIncludeChafing(true);
+    setIncludeServingTongs(true);
     setSpecialNote('');
   };
 
-  const handleAddToCart = () => {
+  const handleAddToCartFromModal = () => {
     if (selectedItem) {
-      addToCart(selectedItem, itemQuantity, specialNote);
+      const notes = [
+        `Doneness: ${doneness === 'standard' ? 'Tender Fall-off-bone' : 'Extra Charred Crust'}`,
+        includeChafing ? 'With Chafing Dish' : null,
+        includeServingTongs ? 'Serving Tongs included' : null,
+        specialNote.trim() ? specialNote.trim() : null,
+      ]
+        .filter(Boolean)
+        .join(' | ');
+
+      addToCart(selectedItem, itemQuantity, notes);
       setSelectedItem(null);
     }
   };
 
+  const modalComputedTotal = selectedItem ? selectedItem.price * itemQuantity : 0;
+
   return (
-    <Box sx={{ pb: 10 }}>
-      {/* Page Title Banner */}
+    <Box sx={{ pb: 12, bgcolor: 'background.default', minHeight: '100vh' }}>
+      {/* Banner */}
       <Box
         sx={{
-          py: { xs: 4, md: 6 },
-          background: theme.palette.mode === 'dark'
-            ? 'linear-gradient(135deg, #18181B 0%, #09090B 100%)'
-            : 'linear-gradient(135deg, #FFF7ED 0%, #F8FAFC 100%)',
+          py: { xs: 4, md: 5 },
+          bgcolor: theme.palette.mode === 'dark' ? '#181412' : '#FCF2EB',
           borderBottom: `1px solid ${theme.palette.divider}`,
+          mb: 4,
         }}
       >
         <Container maxWidth="lg">
-          <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" alignItems={{ md: 'center' }} spacing={2}>
+          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, justifyContent: 'space-between', alignItems: { md: 'center' }, gap: 2 }}>
             <Box>
               <Chip
-                label="COLOMBO ONLINE FOOD ORDERING"
+                label="CULINARY CATERING CATALOG"
                 size="small"
-                sx={{ bgcolor: 'rgba(249, 115, 22, 0.1)', color: '#EA580C', fontWeight: 800, mb: 1 }}
+                sx={{ bgcolor: '#FFDBCA', color: '#9D4300', fontWeight: 800, mb: 1 }}
               />
-              <Typography variant="h2" sx={{ fontWeight: 800, fontSize: { xs: '2rem', md: '2.5rem' } }}>
-                Our Catering & A La Carte Menu
+              <Typography variant="h3" sx={{ fontWeight: 900, tracking: -0.5 }}>
+                Catering Menu &amp; Party Trays
               </Typography>
-              <Typography variant="body1" sx={{ color: theme.palette.text.secondary }}>
-                Freshly prepared party trays, Ceylon rice feasts, short eats, curries, and traditional desserts.
+              <Typography variant="body1" sx={{ color: 'text.secondary', mt: 0.5 }}>
+                Gourmet party platters, slow-braised meats, aromatic rice trays &amp; dessert buffets.
               </Typography>
             </Box>
 
@@ -99,248 +117,203 @@ export const MenuPage = () => {
               startIcon={<ShoppingBagIcon />}
               onClick={() => setCurrentScreen('cart')}
               sx={{
-                backgroundColor: '#16A34A',
-                '&:hover': { backgroundColor: '#15803D' },
-                borderRadius: '14px',
+                bgcolor: '#F97316',
+                borderRadius: 9999,
                 px: 3,
-                fontWeight: 700,
+                minHeight: 48,
+                fontWeight: 800,
+                boxShadow: '0 4px 14px rgba(249, 115, 22, 0.3)',
+                '&:hover': { bgcolor: '#EA580C' },
               }}
             >
-              View Cart & Checkout
+              View Cart ({cart.reduce((s, i) => s + i.quantity, 0)})
             </Button>
-          </Stack>
+          </Box>
         </Container>
       </Box>
 
-      {/* Filter and Search Bar */}
-      <Container maxWidth="lg" sx={{ mt: 4 }}>
-        <Grid container spacing={2} alignItems="center" sx={{ mb: 3 }}>
-          <Grid item xs={12} md={7}>
-            <TextField
-              fullWidth
-              size="small"
-              placeholder="Search dishes, biryani, lamprais, short eats, watalappan..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <SearchIcon sx={{ color: theme.palette.text.secondary }} />
-                  </InputAdornment>
-                ),
-                sx: { borderRadius: '14px', bgcolor: theme.palette.background.paper },
-              }}
-            />
-          </Grid>
+      <Container maxWidth="lg">
+        {/* Search & Category Filter Row */}
+        <Box sx={{ mb: 4 }}>
+          <TextField
+            fullWidth
+            placeholder="Search catering platters, dietary tags, desserts..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon sx={{ color: 'text.secondary' }} />
+                </InputAdornment>
+              ),
+            }}
+            sx={{
+              mb: 2.5,
+              '& .MuiOutlinedInput-root': {
+                height: 48,
+                borderRadius: 3,
+                bgcolor: 'background.paper',
+              },
+            }}
+          />
 
-          {/* Dietary Quick Filter Pills */}
-          <Grid item xs={12} md={5}>
-            <Stack direction="row" spacing={1} sx={{ overflowX: 'auto', pb: 1 }}>
-              {['All', 'Halal', 'Vegetarian', 'Vegan', 'Spicy'].map((d) => (
-                <Chip
-                  key={d}
-                  label={d}
-                  clickable
-                  onClick={() => setDietaryFilter(d)}
-                  variant={dietaryFilter === d ? 'filled' : 'outlined'}
+          <Box className="no-scrollbar" sx={{ display: 'flex', gap: 1.2, overflowX: 'auto', pb: 0.5 }}>
+            {categories.map((cat) => {
+              const isSelected = selectedCategory === cat;
+              return (
+                <Button
+                  key={cat}
+                  onClick={() => setSelectedCategory(cat)}
                   sx={{
-                    fontWeight: 700,
-                    borderRadius: '10px',
-                    borderColor: dietaryFilter === d ? '#F97316' : theme.palette.divider,
-                    bgcolor: dietaryFilter === d ? '#F97316' : 'transparent',
-                    color: dietaryFilter === d ? '#FFF' : theme.palette.text.primary,
-                  }}
-                />
-              ))}
-            </Stack>
-          </Grid>
-        </Grid>
-
-        {/* Category Horizontal Scroll Pills */}
-        <Box sx={{ display: 'flex', gap: 1.2, overflowX: 'auto', pb: 2, mb: 4 }}>
-          {categories.map((cat) => {
-            const isSelected = selectedCategory === cat;
-            return (
-              <Chip
-                key={cat}
-                label={cat}
-                clickable
-                onClick={() => setSelectedCategory(cat)}
-                sx={{
-                  px: 1.5,
-                  py: 2.2,
-                  borderRadius: '14px',
-                  fontWeight: 700,
-                  fontSize: '0.85rem',
-                  backgroundColor: isSelected ? '#16A34A' : theme.palette.background.paper,
-                  color: isSelected ? '#FFFFFF' : theme.palette.text.primary,
-                  border: `1px solid ${isSelected ? '#16A34A' : theme.palette.divider}`,
-                  transition: 'all 0.15s ease',
-                  '&:hover': {
-                    backgroundColor: isSelected ? '#15803D' : 'rgba(0,0,0,0.04)',
-                  },
-                }}
-              />
-            );
-          })}
-        </Box>
-
-        {/* Menu Items Grid */}
-        {filteredItems.length === 0 ? (
-          <Box sx={{ textAlign: 'center', py: 10 }}>
-            <Typography variant="h6" sx={{ color: theme.palette.text.secondary, mb: 1 }}>
-              No dishes found matching your criteria.
-            </Typography>
-            <Button variant="text" onClick={() => { setSelectedCategory('All'); setSearchQuery(''); setDietaryFilter('All'); }}>
-              Reset Filters
-            </Button>
-          </Box>
-        ) : (
-          <Grid container spacing={3}>
-            {filteredItems.map((item) => (
-              <Grid item xs={12} sm={6} md={4} lg={3} key={item.id}>
-                <Card
-                  sx={{
-                    borderRadius: '20px',
-                    height: '100%',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    border: `1px solid ${theme.palette.divider}`,
-                    overflow: 'hidden',
-                    transition: 'all 0.2s',
-                    '&:hover': {
-                      transform: 'translateY(-4px)',
-                      boxShadow: '0 12px 24px rgba(0,0,0,0.06)',
-                    },
+                    borderRadius: 9999,
+                    px: 2.5,
+                    py: 0.8,
+                    fontWeight: isSelected ? 800 : 600,
+                    fontSize: '0.85rem',
+                    whiteSpace: 'nowrap',
+                    bgcolor: isSelected ? '#F97316' : 'background.paper',
+                    color: isSelected ? '#FFFFFF' : 'text.primary',
+                    border: isSelected ? 'none' : `1px solid ${theme.palette.divider}`,
+                    boxShadow: isSelected ? '0 2px 8px rgba(249, 115, 22, 0.25)' : 'none',
+                    '&:hover': { bgcolor: isSelected ? '#EA580C' : 'rgba(0,0,0,0.04)' },
                   }}
                 >
-                  <Box sx={{ position: 'relative', cursor: 'pointer' }} onClick={() => handleOpenItem(item)}>
-                    <CardMedia
-                      component="img"
-                      height="170"
-                      image={item.image || item.imageUrl}
-                      alt={item.name}
-                      sx={{ objectFit: 'cover' }}
-                    />
-                    {item.pax && (
-                      <Chip
-                        label={item.pax}
-                        size="small"
-                        sx={{
-                          position: 'absolute',
-                          top: 10,
-                          right: 10,
-                          bgcolor: 'rgba(0,0,0,0.7)',
-                          color: '#FFF',
-                          backdropFilter: 'blur(4px)',
-                          fontWeight: 700,
-                          fontSize: '0.72rem',
-                        }}
-                      />
-                    )}
-                    {item.dietary && item.dietary.length > 0 && (
-                      <Chip
-                        label={item.dietary[0]}
-                        size="small"
-                        sx={{
-                          position: 'absolute',
-                          bottom: 10,
-                          left: 10,
-                          bgcolor: 'rgba(22, 163, 74, 0.9)',
-                          color: '#FFF',
-                          fontWeight: 700,
-                          fontSize: '0.7rem',
-                        }}
-                      />
-                    )}
+                  {cat}
+                </Button>
+              );
+            })}
+          </Box>
+        </Box>
+
+        {/* Catalog Grid */}
+        <Grid container spacing={3}>
+          {filteredItems.map((item) => (
+            <Grid item xs={12} sm={6} md={4} key={item.id}>
+              <Card
+                sx={{
+                  borderRadius: 3.5,
+                  overflow: 'hidden',
+                  bgcolor: 'background.paper',
+                  boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+                  transition: 'all 0.25s',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  height: '100%',
+                  '&:hover': {
+                    transform: 'translateY(-4px)',
+                    boxShadow: '0 12px 28px rgba(0,0,0,0.08)',
+                  },
+                }}
+              >
+                <Box sx={{ position: 'relative', height: 180, overflow: 'hidden' }}>
+                  <CardMedia
+                    component="img"
+                    height="180"
+                    image={item.image}
+                    alt={item.name}
+                    sx={{ objectFit: 'cover' }}
+                  />
+                  <Box
+                    sx={{
+                      position: 'absolute',
+                      top: 8,
+                      left: 8,
+                      bgcolor: 'rgba(255, 255, 255, 0.92)',
+                      px: 1.2,
+                      py: 0.3,
+                      borderRadius: 9999,
+                      fontSize: '0.72rem',
+                      fontWeight: 700,
+                      color: '#16A34A',
+                    }}
+                  >
+                    {item.dietary?.[0] || 'Halal'}
                   </Box>
+                  <Box
+                    sx={{
+                      position: 'absolute',
+                      bottom: 8,
+                      right: 8,
+                      bgcolor: 'rgba(31, 27, 23, 0.85)',
+                      color: '#FFFFFF',
+                      px: 1.2,
+                      py: 0.3,
+                      borderRadius: 2,
+                      fontSize: '0.72rem',
+                      fontWeight: 600,
+                    }}
+                  >
+                    {item.pax || 'Serves 10-12 pax'}
+                  </Box>
+                </Box>
 
-                  <CardContent sx={{ p: 2.2, flex: 1, display: 'flex', flexDirection: 'column' }}>
-                    <Typography
-                      variant="subtitle1"
-                      sx={{
-                        fontWeight: 800,
-                        fontSize: '0.98rem',
-                        lineHeight: 1.3,
-                        mb: 0.8,
-                        cursor: 'pointer',
-                        '&:hover': { color: '#F97316' },
-                      }}
+                <CardContent sx={{ p: 2.5, flex: 1, display: 'flex', flexDirection: 'column' }}>
+                  <Typography variant="h6" sx={{ fontWeight: 800, lineHeight: 1.25, mb: 1 }}>
+                    {item.name}
+                  </Typography>
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      color: 'text.secondary',
+                      mb: 2,
+                      flex: 1,
+                      display: '-webkit-box',
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: 'vertical',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    {item.description}
+                  </Typography>
+
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 'auto' }}>
+                    <Typography variant="h5" sx={{ fontWeight: 900 }} className="tabular-nums">
+                      ${item.price.toFixed(2)}
+                    </Typography>
+                    <Button
+                      variant="contained"
                       onClick={() => handleOpenItem(item)}
-                    >
-                      {item.name}
-                    </Typography>
-
-                    <Typography
-                      variant="body2"
                       sx={{
-                        color: theme.palette.text.secondary,
-                        fontSize: '0.82rem',
-                        lineHeight: 1.5,
-                        display: '-webkit-box',
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: 'vertical',
-                        overflow: 'hidden',
-                        mb: 2,
-                        flex: 1,
+                        bgcolor: '#F97316',
+                        borderRadius: 9999,
+                        fontWeight: 700,
+                        px: 2.5,
+                        '&:hover': { bgcolor: '#EA580C' },
                       }}
                     >
-                      {item.description}
-                    </Typography>
-
-                    <Divider sx={{ my: 1.2 }} />
-
-                    <Stack direction="row" justifyContent="space-between" alignItems="center">
-                      <Box>
-                        <Typography variant="caption" sx={{ color: theme.palette.text.secondary, display: 'block' }}>
-                          Price (LKR)
-                        </Typography>
-                        <Typography variant="h6" sx={{ fontWeight: 800, color: '#EA580C', fontSize: '1.05rem' }}>
-                          Rs. {item.price.toLocaleString()}
-                        </Typography>
-                      </Box>
-
-                      <Button
-                        variant="contained"
-                        size="small"
-                        onClick={() => addToCart(item, 1)}
-                        sx={{
-                          backgroundColor: '#F97316',
-                          '&:hover': { backgroundColor: '#EA580C' },
-                          borderRadius: '12px',
-                          px: 2,
-                          py: 0.8,
-                          fontWeight: 700,
-                        }}
-                      >
-                        + Add
-                      </Button>
-                    </Stack>
-                  </CardContent>
-                </Card>
-              </Grid>
-            ))}
-          </Grid>
-        )}
+                      Customize
+                    </Button>
+                  </Box>
+                </CardContent>
+              </Card>
+            </Grid>
+          ))}
+        </Grid>
       </Container>
 
-      {/* Item Detail & Portion Customization Dialog */}
+      {/* DISH DETAILS CUSTOMIZER MODAL (Matching Stitch dish_details_customizer) */}
       <Dialog
-        open={Boolean(selectedItem)}
+        open={!!selectedItem}
         onClose={() => setSelectedItem(null)}
         maxWidth="sm"
         fullWidth
-        PaperProps={{ sx: { borderRadius: '24px', overflow: 'hidden' } }}
+        PaperProps={{
+          sx: {
+            borderRadius: 4,
+            overflow: 'hidden',
+            bgcolor: 'background.paper',
+          },
+        }}
       >
         {selectedItem && (
           <>
-            <Box sx={{ position: 'relative' }}>
-              <CardMedia
+            {/* Platter Hero Image with gradient overlay */}
+            <Box sx={{ position: 'relative', height: 220, overflow: 'hidden' }}>
+              <Box
                 component="img"
-                height="240"
-                image={selectedItem.image || selectedItem.imageUrl}
+                src={selectedItem.image}
                 alt={selectedItem.name}
-                sx={{ objectFit: 'cover' }}
+                sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
               />
               <IconButton
                 onClick={() => setSelectedItem(null)}
@@ -349,113 +322,135 @@ export const MenuPage = () => {
                   top: 12,
                   right: 12,
                   bgcolor: 'rgba(0,0,0,0.5)',
-                  color: '#FFF',
-                  '&:hover': { bgcolor: 'rgba(0,0,0,0.8)' },
+                  color: '#FFFFFF',
+                  '&:hover': { bgcolor: 'rgba(0,0,0,0.7)' },
                 }}
               >
-                <CloseIcon />
+                <CloseIcon fontSize="small" />
               </IconButton>
+              <Box sx={{ position: 'absolute', bottom: 12, left: 16, display: 'flex', gap: 1 }}>
+                <Chip
+                  icon={<VerifiedIcon sx={{ fontSize: 14, color: '#FFFFFF !important' }} />}
+                  label="Halal Certified"
+                  size="small"
+                  sx={{ bgcolor: '#16A34A', color: '#FFFFFF', fontWeight: 800 }}
+                />
+                <Chip
+                  icon={<LocalFireDepartmentIcon sx={{ fontSize: 14, color: '#FFFFFF !important' }} />}
+                  label="Bestseller"
+                  size="small"
+                  sx={{ bgcolor: '#F97316', color: '#FFFFFF', fontWeight: 800 }}
+                />
+              </Box>
             </Box>
 
-            <DialogContent sx={{ p: 3.5 }}>
-              <Stack direction="row" justifyContent="space-between" alignItems="flex-start" sx={{ mb: 1 }}>
-                <Box>
-                  <Typography variant="h5" sx={{ fontWeight: 800 }}>
-                    {selectedItem.name}
-                  </Typography>
-                  <Typography variant="caption" sx={{ color: '#16A34A', fontWeight: 700 }}>
-                    {selectedItem.pax || 'Standard Portion'} • {selectedItem.category}
-                  </Typography>
-                </Box>
-                <Typography variant="h5" sx={{ fontWeight: 800, color: '#EA580C' }}>
-                  Rs. {selectedItem.price.toLocaleString()}
-                </Typography>
-              </Stack>
-
-              <Typography variant="body2" sx={{ color: theme.palette.text.secondary, mb: 3, lineHeight: 1.6 }}>
-                {selectedItem.description}
+            <DialogContent sx={{ p: { xs: 2.5, sm: 3 } }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: '#F97316', fontWeight: 700, mb: 0.5 }}>
+                <GroupsIcon sx={{ fontSize: 18 }} />
+                <span>{selectedItem.pax || 'Platter · Serves 10–12 Guests'}</span>
+              </Box>
+              <Typography variant="h5" sx={{ fontWeight: 900, mb: 1 }}>
+                {selectedItem.name}
+              </Typography>
+              <Typography variant="h5" sx={{ fontWeight: 900, color: '#F97316', mb: 2 }} className="tabular-nums">
+                ${selectedItem.price.toFixed(2)} <span style={{ fontSize: '0.85rem', color: theme.palette.text.secondary }}>/ warm thermal platter</span>
               </Typography>
 
-              {/* Portion Quantity Selector */}
-              <Box sx={{ p: 2, borderRadius: '16px', bgcolor: theme.palette.mode === 'dark' ? '#27272A' : '#F8FAFC', mb: 3 }}>
-                <Stack direction="row" justifyContent="space-between" alignItems="center">
-                  <Box>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-                      Select Order Quantity
-                    </Typography>
-                    <Typography variant="caption" sx={{ color: theme.palette.text.secondary }}>
-                      Portions or Trays
-                    </Typography>
+              {/* Culinary Notes Card */}
+              <Box sx={{ p: 2, borderRadius: 2.5, bgcolor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#FCF2EB', mb: 2.5 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'text.secondary', fontWeight: 800, fontSize: '0.72rem', textTransform: 'uppercase', mb: 0.5 }}>
+                  <RestaurantIcon sx={{ fontSize: 16, color: '#CEA700' }} />
+                  <span>Catering Culinary Notes</span>
+                </Box>
+                <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.5 }}>
+                  {selectedItem.description || 'Delivered piping warm in insulated commercial Cambro container.'}
+                </Typography>
+                <Box sx={{ display: 'flex', gap: 2, mt: 1.5, pt: 1, borderTop: `1px solid ${theme.palette.divider}`, fontSize: '0.75rem', color: '#16A34A', fontWeight: 700 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                    <CheckCircleIcon sx={{ fontSize: 16 }} />
+                    <span>Includes Serving Tongs</span>
                   </Box>
-                  <Stack direction="row" spacing={1.5} alignItems="center">
-                    <IconButton
-                      size="small"
-                      disabled={itemQuantity <= 1}
-                      onClick={() => setItemQuantity((q) => Math.max(1, q - 1))}
-                      sx={{ border: `1px solid ${theme.palette.divider}` }}
-                    >
-                      <RemoveIcon fontSize="small" />
-                    </IconButton>
-                    <Typography variant="h6" sx={{ fontWeight: 800, minWidth: 28, textAlign: 'center' }}>
-                      {itemQuantity}
-                    </Typography>
-                    <IconButton
-                      size="small"
-                      onClick={() => setItemQuantity((q) => q + 1)}
-                      sx={{ border: `1px solid ${theme.palette.divider}` }}
-                    >
-                      <AddIcon fontSize="small" />
-                    </IconButton>
-                  </Stack>
-                </Stack>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                    <CheckCircleIcon sx={{ fontSize: 16 }} />
+                    <span>Thermal Retention 3h</span>
+                  </Box>
+                </Box>
               </Box>
 
-              {/* Special Instructions Note */}
-              <TextField
-                fullWidth
-                multiline
-                rows={2}
-                label="Kitchen Special Notes (Optional)"
-                placeholder="E.g., Less spicy, no coriander, extra gravy or cutlery packs needed..."
-                value={specialNote}
-                onChange={(e) => setSpecialNote(e.target.value)}
-                sx={{ mb: 2 }}
-              />
+              {/* Doneness Radio Group */}
+              <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1 }}>
+                Meat Doneness &amp; Preparation Cut
+              </Typography>
+              <RadioGroup value={doneness} onChange={(e) => setDoneness(e.target.value)} sx={{ mb: 2.5 }}>
+                <Box sx={{ p: 1.2, borderRadius: 2, border: `1px solid ${doneness === 'standard' ? '#F97316' : theme.palette.divider}`, bgcolor: doneness === 'standard' ? 'rgba(249,115,22,0.05)' : 'transparent', mb: 1 }}>
+                  <FormControlLabel
+                    value="standard"
+                    control={<Radio size="small" sx={{ color: '#F97316' }} />}
+                    label={<Box><Typography variant="body2" sx={{ fontWeight: 700 }}>Standard Tender Fall-Off-Bone</Typography><Typography variant="caption" sx={{ color: 'text.secondary' }}>Slow braised gently, melt-in-mouth texture</Typography></Box>}
+                  />
+                </Box>
+                <Box sx={{ p: 1.2, borderRadius: 2, border: `1px solid ${doneness === 'charred' ? '#F97316' : theme.palette.divider}`, bgcolor: doneness === 'charred' ? 'rgba(249,115,22,0.05)' : 'transparent' }}>
+                  <FormControlLabel
+                    value="charred"
+                    control={<Radio size="small" sx={{ color: '#F97316' }} />}
+                    label={<Box><Typography variant="body2" sx={{ fontWeight: 700 }}>Extra Charred Crust Finish</Typography><Typography variant="caption" sx={{ color: 'text.secondary' }}>High-heat salamander glaze finish</Typography></Box>}
+                  />
+                </Box>
+              </RadioGroup>
 
-              {/* Total Calculation */}
-              <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ pt: 1 }}>
-                <Typography variant="body2" sx={{ color: theme.palette.text.secondary }}>
-                  Item Subtotal ({itemQuantity} portions):
-                </Typography>
-                <Typography variant="h6" sx={{ fontWeight: 800, color: '#EA580C' }}>
-                  Rs. {(selectedItem.price * itemQuantity).toLocaleString()}
-                </Typography>
-              </Stack>
+              {/* Equipment Add-ons */}
+              <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1 }}>
+                Catering Add-ons &amp; Gear
+              </Typography>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, mb: 2 }}>
+                <FormControlLabel
+                  control={<Checkbox checked={includeChafing} onChange={(e) => setIncludeChafing(e.target.checked)} color="primary" size="small" />}
+                  label={<Typography variant="body2" sx={{ fontWeight: 600 }}>Commercial Wire Chafing Dish &amp; Sterno Can</Typography>}
+                />
+                <FormControlLabel
+                  control={<Checkbox checked={includeServingTongs} onChange={(e) => setIncludeServingTongs(e.target.checked)} color="primary" size="small" />}
+                  label={<Typography variant="body2" sx={{ fontWeight: 600 }}>Stainless Steel Serving Tongs (Complimentary)</Typography>}
+                />
+              </Box>
+
+              {/* Quantity Stepper & Add CTA */}
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, pt: 2, borderTop: `1px solid ${theme.palette.divider}` }}>
+                {/* Stepper */}
+                <Box sx={{ display: 'flex', alignItems: 'center', border: `1px solid ${theme.palette.divider}`, borderRadius: 9999, p: 0.5 }}>
+                  <IconButton size="small" onClick={() => setItemQuantity(Math.max(1, itemQuantity - 1))}>
+                    <RemoveIcon fontSize="small" />
+                  </IconButton>
+                  <Typography variant="body1" sx={{ fontWeight: 800, px: 2 }} className="tabular-nums">
+                    {itemQuantity}
+                  </Typography>
+                  <IconButton size="small" onClick={() => setItemQuantity(itemQuantity + 1)} sx={{ color: '#F97316' }}>
+                    <AddIcon fontSize="small" />
+                  </IconButton>
+                </Box>
+
+                {/* Confirm Button */}
+                <Button
+                  variant="contained"
+                  fullWidth
+                  onClick={handleAddToCartFromModal}
+                  endIcon={<ArrowForwardIcon />}
+                  sx={{
+                    minHeight: 52,
+                    borderRadius: 9999,
+                    bgcolor: '#F97316',
+                    fontWeight: 900,
+                    fontSize: '1rem',
+                    boxShadow: '0 4px 14px rgba(249, 115, 22, 0.35)',
+                    '&:hover': { bgcolor: '#EA580C' },
+                  }}
+                >
+                  Add to Order • ${modalComputedTotal.toFixed(2)}
+                </Button>
+              </Box>
             </DialogContent>
-
-            <DialogActions sx={{ p: 3, pt: 0 }}>
-              <Button onClick={() => setSelectedItem(null)} sx={{ color: theme.palette.text.secondary }}>
-                Cancel
-              </Button>
-              <Button
-                variant="contained"
-                onClick={handleAddToCart}
-                startIcon={<ShoppingBagIcon />}
-                sx={{
-                  backgroundColor: '#F97316',
-                  '&:hover': { backgroundColor: '#EA580C' },
-                  borderRadius: '14px',
-                  px: 4,
-                  fontWeight: 700,
-                }}
-              >
-                Add to Cart • Rs. {(selectedItem.price * itemQuantity).toLocaleString()}
-              </Button>
-            </DialogActions>
           </>
         )}
       </Dialog>
     </Box>
   );
 };
-

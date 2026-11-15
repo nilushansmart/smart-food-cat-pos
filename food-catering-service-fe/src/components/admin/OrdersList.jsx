@@ -115,15 +115,33 @@ export const OrdersList = () => {
   };
 
   return (
-    <Box sx={{ p: { xs: 2, sm: 3 }, maxWidth: 1400, mx: 'auto' }}>
-      {/* Header */}
-      <Box sx={{ mb: 3 }}>
-        <Typography variant="h4" sx={{ fontWeight: 800 }}>
-          {currentUser?.role === 'Staff' ? 'Online Catering Orders Log' : 'Online Catering Bookings & Orders'}
-        </Typography>
-        <Typography variant="body2" sx={{ color: theme.palette.text.secondary }}>
-          Track scheduled event deliveries, customer venues, catering trays, and instant WhatsApp receipts.
-        </Typography>
+    <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, bgcolor: 'background.default', maxWidth: 1720, mx: 'auto' }}>
+      {/* Header with Live Sync Pulse */}
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 3, flexWrap: 'wrap', gap: 2 }}>
+        <Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+            <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: '#16A34A', animation: 'pingSubtle 1.8s infinite' }} />
+            <Typography variant="caption" sx={{ textTransform: 'uppercase', color: '#16A34A', fontWeight: 800, letterSpacing: 0.8 }}>
+              Real-time Operations Telemetry
+            </Typography>
+            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+              • Synced 2s ago
+            </Typography>
+          </Box>
+          <Typography variant="h4" sx={{ fontWeight: 900, tracking: -0.5 }}>
+            Staff Orders Live Ledger
+          </Typography>
+          <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
+            Track scheduled catering deliveries, kitchen preparation states, and direct WhatsApp dispatches.
+          </Typography>
+        </Box>
+
+        <Box sx={{ display: 'flex', gap: 1 }}>
+          <Chip
+            label={`${filteredOrders.length} Orders Listed`}
+            sx={{ bgcolor: '#FFDBCA', color: '#9D4300', fontWeight: 800 }}
+          />
+        </Box>
       </Box>
 
       {/* Search & Status Filters */}

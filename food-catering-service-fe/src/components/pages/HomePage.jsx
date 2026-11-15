@@ -527,96 +527,128 @@ export const HomePage = () => {
           </Button>
         </Stack>
 
-        <Grid container spacing={3}>
-          {featuredPackages.map((pkg) => (
-            <Grid item xs={12} sm={6} md={3} key={pkg.id}>
-              <Card
-                sx={{
-                  borderRadius: '20px',
-                  height: '100%',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  border: `1px solid ${theme.palette.divider}`,
-                  overflow: 'hidden',
-                  transition: 'all 0.2s ease',
-                  '&:hover': {
-                    transform: 'translateY(-4px)',
-                    boxShadow: '0 12px 24px rgba(0,0,0,0.06)',
-                  },
-                }}
-              >
-                <Box sx={{ position: 'relative' }}>
-                  <CardMedia
-                    component="img"
-                    height="170"
-                    image={pkg.image}
-                    alt={pkg.name}
-                    sx={{ objectFit: 'cover' }}
-                  />
-                  <Chip
-                    label={pkg.pax || 'Catering Pack'}
-                    size="small"
-                    sx={{
-                      position: 'absolute',
-                      top: 12,
-                      right: 12,
-                      bgcolor: 'rgba(0,0,0,0.7)',
-                      color: '#FFF',
-                      backdropFilter: 'blur(4px)',
-                      fontWeight: 700,
-                    }}
-                  />
-                </Box>
-                <CardContent sx={{ p: 2.5, flex: 1, display: 'flex', flexDirection: 'column' }}>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 800, mb: 1, lineHeight: 1.3 }}>
-                    {pkg.name}
-                  </Typography>
-                  <Typography
-                    variant="body2"
-                    sx={{
-                      color: theme.palette.text.secondary,
-                      mb: 2,
-                      display: '-webkit-box',
-                      WebkitLineClamp: 3,
-                      WebkitBoxOrient: 'vertical',
-                      overflow: 'hidden',
-                      flex: 1,
-                    }}
-                  >
-                    {pkg.description}
-                  </Typography>
-
-                  <Divider sx={{ my: 1.5 }} />
-
-                  <Stack direction="row" justifyContent="space-between" alignItems="center">
-                    <Box>
-                      <Typography variant="caption" sx={{ color: theme.palette.text.secondary, display: 'block' }}>
-                        Starting from
-                      </Typography>
-                      <Typography variant="h6" sx={{ fontWeight: 800, color: '#EA580C' }}>
-                        Rs. {pkg.price.toLocaleString()}
-                      </Typography>
-                    </Box>
-                    <Button
-                      variant="contained"
+        {featuredPackages.length === 0 ? (
+          <Card
+            sx={{
+              p: 5,
+              textAlign: 'center',
+              borderRadius: '24px',
+              border: `1px dashed ${theme.palette.divider}`,
+              backgroundColor: theme.palette.background.paper,
+            }}
+          >
+            <Typography variant="h6" sx={{ fontWeight: 700, mb: 1, color: theme.palette.text.secondary }}>
+              Catering Packages Catalog
+            </Typography>
+            <Typography variant="body2" sx={{ color: theme.palette.text.secondary, mb: 2.5, maxWidth: 480, mx: 'auto' }}>
+              Explore our curated banquet packages, corporate boardroom sets, and family gathering platters.
+            </Typography>
+            <Button
+              variant="contained"
+              onClick={() => setCurrentScreen('packages')}
+              endIcon={<ArrowForwardIcon />}
+              sx={{
+                bgcolor: '#F97316',
+                '&:hover': { bgcolor: '#EA580C' },
+                borderRadius: '12px',
+                fontWeight: 700,
+              }}
+            >
+              View Signature Packages
+            </Button>
+          </Card>
+        ) : (
+          <Grid container spacing={3}>
+            {featuredPackages.map((pkg) => (
+              <Grid item xs={12} sm={6} md={3} key={pkg.id}>
+                <Card
+                  sx={{
+                    borderRadius: '20px',
+                    height: '100%',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    border: `1px solid ${theme.palette.divider}`,
+                    overflow: 'hidden',
+                    transition: 'all 0.2s ease',
+                    '&:hover': {
+                      transform: 'translateY(-4px)',
+                      boxShadow: '0 12px 24px rgba(0,0,0,0.06)',
+                    },
+                  }}
+                >
+                  <Box sx={{ position: 'relative' }}>
+                    <CardMedia
+                      component="img"
+                      height="170"
+                      image={pkg.image}
+                      alt={pkg.name}
+                      sx={{ objectFit: 'cover' }}
+                    />
+                    <Chip
+                      label={pkg.pax || 'Catering Pack'}
                       size="small"
-                      onClick={() => addToCart(pkg, 1)}
                       sx={{
-                        backgroundColor: '#F97316',
-                        '&:hover': { backgroundColor: '#EA580C' },
-                        borderRadius: '10px',
-                        px: 2,
+                        position: 'absolute',
+                        top: 12,
+                        right: 12,
+                        bgcolor: 'rgba(0,0,0,0.7)',
+                        color: '#FFF',
+                        backdropFilter: 'blur(4px)',
                         fontWeight: 700,
                       }}
+                    />
+                  </Box>
+                  <CardContent sx={{ p: 2.5, flex: 1, display: 'flex', flexDirection: 'column' }}>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 800, mb: 1, lineHeight: 1.3 }}>
+                      {pkg.name}
+                    </Typography>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        color: theme.palette.text.secondary,
+                        mb: 2,
+                        display: '-webkit-box',
+                        WebkitLineClamp: 3,
+                        WebkitBoxOrient: 'vertical',
+                        overflow: 'hidden',
+                        flex: 1,
+                      }}
                     >
-                      Add to Cart
-                    </Button>
-                  </Stack>
-                </CardContent>
-              </Card>
-            </Grid>
-          ))}
-        </Grid>
+                      {pkg.description}
+                    </Typography>
+
+                    <Divider sx={{ my: 1.5 }} />
+
+                    <Stack direction="row" justifyContent="space-between" alignItems="center">
+                      <Box>
+                        <Typography variant="caption" sx={{ color: theme.palette.text.secondary, display: 'block' }}>
+                          Starting from
+                        </Typography>
+                        <Typography variant="h6" sx={{ fontWeight: 800, color: '#EA580C' }}>
+                          Rs. {pkg.price.toLocaleString()}
+                        </Typography>
+                      </Box>
+                      <Button
+                        variant="contained"
+                        size="small"
+                        onClick={() => addToCart(pkg, 1)}
+                        sx={{
+                          backgroundColor: '#F97316',
+                          '&:hover': { backgroundColor: '#EA580C' },
+                          borderRadius: '10px',
+                          px: 2,
+                          fontWeight: 700,
+                        }}
+                      >
+                        Add to Cart
+                      </Button>
+                    </Stack>
+                  </CardContent>
+                </Card>
+              </Grid>
+            ))}
+          </Grid>
+        )}
       </Container>
 
       {/* Cloud Kitchen Safety & Standards Banner */}
@@ -672,34 +704,50 @@ export const HomePage = () => {
                 Verified Customer Testimonials
               </Typography>
               <Stack spacing={2}>
-                {reviews.map((rev) => (
+                {reviews.length === 0 ? (
                   <Card
-                    key={rev.id}
                     sx={{
-                      p: 2.5,
+                      p: 4,
                       borderRadius: '16px',
                       backgroundColor: theme.palette.background.paper,
-                      boxShadow: '0 4px 12px rgba(0,0,0,0.03)',
-                      border: `1px solid ${theme.palette.divider}`,
+                      border: `1px dashed ${theme.palette.divider}`,
+                      textAlign: 'center',
                     }}
                   >
-                    <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 1.5 }}>
-                      <Avatar src={rev.reviewerAvatar} alt={rev.reviewerName} sx={{ width: 44, height: 44 }} />
-                      <Box sx={{ flex: 1 }}>
-                        <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
-                          {rev.reviewerName}
-                        </Typography>
-                        <Typography variant="caption" sx={{ color: theme.palette.text.secondary }}>
-                          {rev.eventType} • {rev.dishName}
-                        </Typography>
-                      </Box>
-                      <Rating value={rev.rating} size="small" readOnly />
-                    </Stack>
-                    <Typography variant="body2" sx={{ color: theme.palette.text.secondary, fontStyle: 'italic' }}>
-                      "{rev.reviewQuote}"
+                    <Typography variant="body2" sx={{ color: theme.palette.text.secondary }}>
+                      No verified customer reviews yet. Be the first to order and review our catering services!
                     </Typography>
                   </Card>
-                ))}
+                ) : (
+                  reviews.map((rev) => (
+                    <Card
+                      key={rev.id}
+                      sx={{
+                        p: 2.5,
+                        borderRadius: '16px',
+                        backgroundColor: theme.palette.background.paper,
+                        boxShadow: '0 4px 12px rgba(0,0,0,0.03)',
+                        border: `1px solid ${theme.palette.divider}`,
+                      }}
+                    >
+                      <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 1.5 }}>
+                        <Avatar src={rev.reviewerAvatar} alt={rev.reviewerName} sx={{ width: 44, height: 44 }} />
+                        <Box sx={{ flex: 1 }}>
+                          <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
+                            {rev.reviewerName}
+                          </Typography>
+                          <Typography variant="caption" sx={{ color: theme.palette.text.secondary }}>
+                            {rev.eventType} • {rev.dishName}
+                          </Typography>
+                        </Box>
+                        <Rating value={rev.rating} size="small" readOnly />
+                      </Stack>
+                      <Typography variant="body2" sx={{ color: theme.palette.text.secondary, fontStyle: 'italic' }}>
+                        "{rev.reviewQuote}"
+                      </Typography>
+                    </Card>
+                  ))
+                )}
               </Stack>
             </Grid>
           </Grid>

@@ -8,6 +8,7 @@ import com.cateringpos.dto.request.UpdateOrderStatusRequest;
 import com.cateringpos.dto.response.DistanceMatrixResponse;
 import com.cateringpos.dto.response.OrderResponse;
 import com.cateringpos.dto.response.WhatsAppShareResponse;
+import com.cateringpos.entity.Category;
 import com.cateringpos.entity.MenuItem;
 import com.cateringpos.entity.Order;
 import com.cateringpos.entity.OrderItem;
@@ -19,6 +20,7 @@ import com.cateringpos.enums.PaymentStatus;
 import com.cateringpos.exception.BadRequestException;
 import com.cateringpos.exception.ResourceNotFoundException;
 import com.cateringpos.mapper.OrderMapper;
+import com.cateringpos.repository.CategoryRepository;
 import com.cateringpos.repository.MenuItemRepository;
 import com.cateringpos.repository.OrderRepository;
 import com.cateringpos.repository.UserRepository;
@@ -53,6 +55,7 @@ public class OrderServiceImpl implements OrderService {
 
     private final OrderRepository orderRepository;
     private final MenuItemRepository menuItemRepository;
+    private final CategoryRepository categoryRepository;
     private final UserRepository userRepository;
     private final OrderMapper orderMapper;
     private final CateringProperties cateringProperties;
@@ -99,15 +102,43 @@ public class OrderServiceImpl implements OrderService {
         BigDecimal subtotal = BigDecimal.ZERO;
 
         for (OrderItemRequest itemReq : request.getItems()) {
-            MenuItem menuItem = menuItemRepository.findById(itemReq.getMenuItemId())
-                    .orElseThrow(() -> new ResourceNotFoundException("MenuItem", "id", itemReq.getMenuItemId()));
+            MenuItem menuItem = null;
+            if (itemReq.getMenuItemId() != null) {
+                menuItem = menuItemRepository.findById(itemReq.getMenuItemId()).orElse(null);
+            }
 
-            if (!menuItem.isAvailable()) {
-                throw new BadRequestException("Menu item '" + menuItem.getName() + "' is currently unavailable");
+            if (menuItem == null && StringUtils.hasText(itemReq.getItemName())) {
+                menuItem = menuItemRepository.searchAvailable(itemReq.getItemName()).stream().findFirst().orElse(null);
+            }
+
+            if (menuItem == null) {
+                Category cat = categoryRepository.findByNameIgnoreCase("Catering Packages")
+                        .orElseGet(() -> categoryRepository.save(Category.builder()
+                                .name("Catering Packages")
+                                .description("Custom and fixed catering packages")
+                                .displayOrder(1)
+                                .active(true)
+                                .build()));
+
+                String name = StringUtils.hasText(itemReq.getItemName()) ? itemReq.getItemName() : "Custom Catering Feast";
+                BigDecimal price = itemReq.getUnitPrice() != null && itemReq.getUnitPrice().compareTo(BigDecimal.ZERO) > 0
+                        ? itemReq.getUnitPrice()
+                        : new BigDecimal("1850.00");
+
+                menuItem = menuItemRepository.save(MenuItem.builder()
+                        .name(name)
+                        .price(price)
+                        .category(cat)
+                        .available(true)
+                        .pax("Group Portion")
+                        .branchId("MAIN")
+                        .build());
             }
 
             int qty = itemReq.getQuantity() != null && itemReq.getQuantity() > 0 ? itemReq.getQuantity() : 1;
-            BigDecimal unitPrice = menuItem.getPrice();
+            BigDecimal unitPrice = itemReq.getUnitPrice() != null && itemReq.getUnitPrice().compareTo(BigDecimal.ZERO) > 0
+                    ? itemReq.getUnitPrice()
+                    : menuItem.getPrice();
             BigDecimal itemSubtotal = unitPrice.multiply(BigDecimal.valueOf(qty));
 
             OrderItem orderItem = OrderItem.builder()

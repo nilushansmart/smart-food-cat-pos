@@ -8,17 +8,17 @@ import {
   Divider,
   useTheme,
   Chip,
+  Avatar,
+  Button,
 } from '@mui/material';
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import PointOfSaleIcon from '@mui/icons-material/PointOfSale';
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
-import TodayIcon from '@mui/icons-material/Today';
 import BarChartIcon from '@mui/icons-material/BarChart';
 import RestaurantMenuIcon from '@mui/icons-material/RestaurantMenu';
 import PeopleIcon from '@mui/icons-material/People';
 import SettingsIcon from '@mui/icons-material/Settings';
 import SoupKitchenIcon from '@mui/icons-material/SoupKitchen';
-import HistoryIcon from '@mui/icons-material/History';
 import MenuBookIcon from '@mui/icons-material/MenuBook';
 import ShoppingBagIcon from '@mui/icons-material/ShoppingBag';
 import TimelineIcon from '@mui/icons-material/Timeline';
@@ -29,10 +29,11 @@ import InfoIcon from '@mui/icons-material/Info';
 import CalculateIcon from '@mui/icons-material/Calculate';
 import CelebrationIcon from '@mui/icons-material/Celebration';
 import ContactSupportIcon from '@mui/icons-material/ContactSupport';
+import LogoutIcon from '@mui/icons-material/Logout';
 import { useApp } from '../../context/AppContext';
 
 export const Sidebar = () => {
-  const { currentScreen, setCurrentScreen, currentUser, orders, cart } = useApp();
+  const { currentScreen, setCurrentScreen, currentUser, logout, orders, cart } = useApp();
   const theme = useTheme();
 
   const pendingOrdersCount = orders.filter((o) => o.status === 'Pending').length;
@@ -67,6 +68,12 @@ export const Sidebar = () => {
           { id: 'kitchen-display', label: 'Live KDS & Batch Prep', icon: SoupKitchenIcon, badge: pendingOrdersCount + preparingOrdersCount },
           { id: 'orders', label: 'All Orders Queue', icon: ReceiptLongIcon },
         ];
+      case 'Delivery':
+        return [
+          { id: 'delivery-admin', label: 'Delivery Logistics & Routes', icon: LocalShippingIcon, highlight: true },
+          { id: 'orders', label: 'All Orders Queue', icon: ReceiptLongIcon, badge: pendingOrdersCount },
+          { id: 'tracking', label: 'Live GPS Tracking', icon: TimelineIcon },
+        ];
       case 'Customer':
         return [
           { id: 'home', label: 'Home Page', icon: HomeIcon },
@@ -92,7 +99,9 @@ export const Sidebar = () => {
       sx={{
         width: { md: 240, lg: 260 },
         flexShrink: 0,
-        display: { xs: 'none', md: 'block' },
+        display: { xs: 'none', md: 'flex' },
+        flexDirection: 'column',
+        justifyContent: 'space-between',
         borderRight: `1px solid ${theme.palette.divider}`,
         backgroundColor: theme.palette.background.paper,
         minHeight: 'calc(100vh - 68px)',
@@ -196,6 +205,81 @@ export const Sidebar = () => {
           );
         })}
       </List>
+
+      {/* User Session & Logout Widget */}
+      <Box sx={{ mt: 'auto', pt: 2 }}>
+        <Divider sx={{ mb: 2, borderColor: theme.palette.divider }} />
+        <Box
+          sx={{
+            p: 1.5,
+            borderRadius: '16px',
+            backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.02)',
+            border: `1px solid ${theme.palette.divider}`,
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2, mb: 1.2 }}>
+            <Avatar
+              src={currentUser?.avatar}
+              alt={currentUser?.name}
+              sx={{
+                width: 38,
+                height: 38,
+                bgcolor: '#F97316',
+                color: '#fff',
+                fontWeight: 700,
+                fontSize: '0.95rem',
+              }}
+            >
+              {currentUser?.name?.charAt(0) || 'U'}
+            </Avatar>
+            <Box sx={{ overflow: 'hidden' }}>
+              <Typography
+                variant="subtitle2"
+                noWrap
+                sx={{ fontWeight: 800, fontSize: '0.85rem', lineHeight: 1.2 }}
+              >
+                {currentUser?.name || 'User'}
+              </Typography>
+              <Typography
+                variant="caption"
+                noWrap
+                sx={{
+                  display: 'inline-block',
+                  color: '#EA580C',
+                  fontWeight: 700,
+                  fontSize: '0.7rem',
+                  textTransform: 'uppercase',
+                }}
+              >
+                {currentUser?.role || 'Customer'}
+              </Typography>
+            </Box>
+          </Box>
+
+          <Button
+            fullWidth
+            size="small"
+            variant="outlined"
+            color="error"
+            startIcon={<LogoutIcon sx={{ fontSize: '1rem !important' }} />}
+            onClick={logout}
+            sx={{
+              borderRadius: '12px',
+              fontWeight: 700,
+              fontSize: '0.78rem',
+              py: 0.6,
+              textTransform: 'none',
+              borderColor: 'rgba(239, 68, 68, 0.4)',
+              '&:hover': {
+                borderColor: '#EF4444',
+                backgroundColor: 'rgba(239, 68, 68, 0.08)',
+              },
+            }}
+          >
+            Log Out
+          </Button>
+        </Box>
+      </Box>
     </Box>
   );
 };

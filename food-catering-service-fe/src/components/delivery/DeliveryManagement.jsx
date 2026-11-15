@@ -99,59 +99,72 @@ export const DeliveryManagement = () => {
 
       {/* Fleet Overview Cards */}
       <Grid container spacing={3} sx={{ mb: 4 }}>
-        {drivers.map((drv) => (
-          <Grid item xs={12} sm={6} md={4} key={drv.id}>
-            <Card
-              sx={{
-                p: 3,
-                borderRadius: '20px',
-                border: `1px solid ${theme.palette.divider}`,
-                boxShadow: '0 4px 12px rgba(0,0,0,0.02)',
-              }}
-            >
-              <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 2 }}>
-                <Avatar src={drv.avatar} alt={drv.name} sx={{ width: 52, height: 52, border: '2px solid #16A34A' }} />
-                <Box sx={{ flex: 1 }}>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
-                    {drv.name}
-                  </Typography>
-                  <Typography variant="caption" sx={{ color: theme.palette.text.secondary, display: 'block' }}>
-                    {drv.vehicle}
-                  </Typography>
-                  <Chip
-                    label={drv.status}
-                    size="small"
-                    sx={{
-                      fontSize: '0.68rem',
-                      fontWeight: 700,
-                      height: 20,
-                      bgcolor: drv.status === 'En Route' ? 'rgba(37,99,235,0.1)' : 'rgba(22,163,74,0.1)',
-                      color: drv.status === 'En Route' ? '#2563EB' : '#16A34A',
-                      mt: 0.5,
-                    }}
-                  />
-                </Box>
-              </Stack>
-              <Divider sx={{ my: 1.5 }} />
-              <Stack direction="row" justifyContent="space-between">
-                <Typography variant="caption" sx={{ color: theme.palette.text.secondary }}>
-                  Assigned Route Zone:
-                </Typography>
-                <Typography variant="caption" sx={{ fontWeight: 700 }}>
-                  {drv.zone}
-                </Typography>
-              </Stack>
-              <Stack direction="row" justifyContent="space-between" sx={{ mt: 0.5 }}>
-                <Typography variant="caption" sx={{ color: theme.palette.text.secondary }}>
-                  Deliveries Completed Today:
-                </Typography>
-                <Typography variant="caption" sx={{ fontWeight: 800, color: '#16A34A' }}>
-                  {drv.completedToday} Deliveries
-                </Typography>
-              </Stack>
+        {drivers.length === 0 ? (
+          <Grid item xs={12}>
+            <Card sx={{ p: 4, textAlign: 'center', borderRadius: '20px', border: `1px dashed ${theme.palette.divider}` }}>
+              <Typography variant="body1" sx={{ fontWeight: 700, color: theme.palette.text.secondary, mb: 0.5 }}>
+                No delivery riders registered
+              </Typography>
+              <Typography variant="caption" sx={{ color: theme.palette.text.secondary }}>
+                Add delivery dispatch personnel to manage Colombo route assignments.
+              </Typography>
             </Card>
           </Grid>
-        ))}
+        ) : (
+          drivers.map((drv) => (
+            <Grid item xs={12} sm={6} md={4} key={drv.id}>
+              <Card
+                sx={{
+                  p: 3,
+                  borderRadius: '20px',
+                  border: `1px solid ${theme.palette.divider}`,
+                  boxShadow: '0 4px 12px rgba(0,0,0,0.02)',
+                }}
+              >
+                <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 2 }}>
+                  <Avatar src={drv.avatar} alt={drv.name} sx={{ width: 52, height: 52, border: '2px solid #16A34A' }} />
+                  <Box sx={{ flex: 1 }}>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
+                      {drv.name}
+                    </Typography>
+                    <Typography variant="caption" sx={{ color: theme.palette.text.secondary, display: 'block' }}>
+                      {drv.vehicle}
+                    </Typography>
+                    <Chip
+                      label={drv.status}
+                      size="small"
+                      sx={{
+                        fontSize: '0.68rem',
+                        fontWeight: 700,
+                        height: 20,
+                        bgcolor: drv.status === 'En Route' ? 'rgba(37,99,235,0.1)' : 'rgba(22,163,74,0.1)',
+                        color: drv.status === 'En Route' ? '#2563EB' : '#16A34A',
+                        mt: 0.5,
+                      }}
+                    />
+                  </Box>
+                </Stack>
+                <Divider sx={{ my: 1.5 }} />
+                <Stack direction="row" justifyContent="space-between">
+                  <Typography variant="caption" sx={{ color: theme.palette.text.secondary }}>
+                    Assigned Route Zone:
+                  </Typography>
+                  <Typography variant="caption" sx={{ fontWeight: 700 }}>
+                    {drv.zone}
+                  </Typography>
+                </Stack>
+                <Stack direction="row" justifyContent="space-between" sx={{ mt: 0.5 }}>
+                  <Typography variant="caption" sx={{ color: theme.palette.text.secondary }}>
+                    Deliveries Completed Today:
+                  </Typography>
+                  <Typography variant="caption" sx={{ fontWeight: 800, color: '#16A34A' }}>
+                    {drv.completedToday} Deliveries
+                  </Typography>
+                </Stack>
+              </Card>
+            </Grid>
+          ))
+        )}
       </Grid>
 
       {/* Deliveries Schedule & Assignment Table */}
@@ -192,79 +205,92 @@ export const DeliveryManagement = () => {
             </TableHead>
 
             <TableBody>
-              {orders.map((ord) => (
-                <TableRow key={ord.id} hover>
-                  <TableCell sx={{ fontWeight: 700 }}>{ord.id}</TableCell>
-                  <TableCell sx={{ maxWidth: 260 }}>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-                      {ord.customerName}
+              {orders.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={6} align="center" sx={{ py: 6 }}>
+                    <Typography variant="body1" sx={{ fontWeight: 700, mb: 0.5, color: theme.palette.text.secondary }}>
+                      No scheduled deliveries
                     </Typography>
-                    <Typography variant="caption" sx={{ color: theme.palette.text.secondary, display: 'block' }}>
-                      📍 {ord.deliveryAddress}
-                    </Typography>
-                    <Typography variant="caption" sx={{ color: '#2563EB', fontWeight: 600 }}>
-                      📞 {ord.customerPhone}
-                    </Typography>
-                  </TableCell>
-                  <TableCell>
-                    <Typography variant="body2">{ord.eventDate}</Typography>
                     <Typography variant="caption" sx={{ color: theme.palette.text.secondary }}>
-                      {ord.eventTime}
+                      Confirmed customer catering orders will appear here for courier dispatch.
                     </Typography>
-                  </TableCell>
-                  <TableCell>
-                    <Chip
-                      label={ord.status}
-                      size="small"
-                      sx={{
-                        fontWeight: 700,
-                        bgcolor:
-                          ord.status === 'Delivered'
-                            ? '#16A34A'
-                            : ord.status === 'Out for Delivery' || ord.status === 'En Route'
-                            ? '#2563EB'
-                            : '#EAB308',
-                        color: '#FFF',
-                      }}
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                      {ord.assignedDriver || '⚠️ Unassigned'}
-                    </Typography>
-                  </TableCell>
-                  <TableCell sx={{ textAlign: 'right' }}>
-                    <Stack direction="row" spacing={1} justifyContent="flex-end">
-                      <Button
-                        size="small"
-                        variant="outlined"
-                        onClick={() => handleOpenAssign(ord)}
-                        sx={{ borderRadius: '10px', fontSize: '0.78rem', textTransform: 'none' }}
-                      >
-                        Assign Rider
-                      </Button>
-                      <Button
-                        size="small"
-                        variant="contained"
-                        onClick={() => handleOpenNotification(ord)}
-                        startIcon={<WhatsAppIcon />}
-                        sx={{ bgcolor: '#16A34A', '&:hover': { bgcolor: '#15803D' }, borderRadius: '10px', fontSize: '0.78rem', textTransform: 'none' }}
-                      >
-                        Notify
-                      </Button>
-                      {ord.status !== 'Delivered' && (
-                        <Button
-                          size="small"
-                          onClick={() => updateOrderStatus(ord.id, 'Delivered')}
-                          sx={{ color: '#16A34A', fontWeight: 700, fontSize: '0.78rem', textTransform: 'none' }}
-                        >
-                          Mark Delivered
-                        </Button>
-                      )}
-                    </Stack>
                   </TableCell>
                 </TableRow>
-              ))}
+              ) : (
+                orders.map((ord) => (
+                  <TableRow key={ord.id} hover>
+                    <TableCell sx={{ fontWeight: 700 }}>{ord.id}</TableCell>
+                    <TableCell sx={{ maxWidth: 260 }}>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                        {ord.customerName}
+                      </Typography>
+                      <Typography variant="caption" sx={{ color: theme.palette.text.secondary, display: 'block' }}>
+                        📍 {ord.deliveryAddress}
+                      </Typography>
+                      <Typography variant="caption" sx={{ color: '#2563EB', fontWeight: 600 }}>
+                        📞 {ord.customerPhone}
+                      </Typography>
+                    </TableCell>
+                    <TableCell>
+                      <Typography variant="body2">{ord.eventDate}</Typography>
+                      <Typography variant="caption" sx={{ color: theme.palette.text.secondary }}>
+                        {ord.eventTime}
+                      </Typography>
+                    </TableCell>
+                    <TableCell>
+                      <Chip
+                        label={ord.status}
+                        size="small"
+                        sx={{
+                          fontWeight: 700,
+                          bgcolor:
+                            ord.status === 'Delivered'
+                              ? '#16A34A'
+                              : ord.status === 'Out for Delivery' || ord.status === 'En Route'
+                              ? '#2563EB'
+                              : '#EAB308',
+                          color: '#FFF',
+                        }}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                        {ord.assignedDriver || '⚠️ Unassigned'}
+                      </Typography>
+                    </TableCell>
+                    <TableCell sx={{ textAlign: 'right' }}>
+                      <Stack direction="row" spacing={1} justifyContent="flex-end">
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          onClick={() => handleOpenAssign(ord)}
+                          sx={{ borderRadius: '10px', fontSize: '0.78rem', textTransform: 'none' }}
+                        >
+                          Assign Rider
+                        </Button>
+                        <Button
+                          size="small"
+                          variant="contained"
+                          onClick={() => handleOpenNotification(ord)}
+                          startIcon={<WhatsAppIcon />}
+                          sx={{ bgcolor: '#16A34A', '&:hover': { bgcolor: '#15803D' }, borderRadius: '10px', fontSize: '0.78rem', textTransform: 'none' }}
+                        >
+                          Notify
+                        </Button>
+                        {ord.status !== 'Delivered' && (
+                          <Button
+                            size="small"
+                            onClick={() => updateOrderStatus(ord.id, 'Delivered')}
+                            sx={{ color: '#16A34A', fontWeight: 700, fontSize: '0.78rem', textTransform: 'none' }}
+                          >
+                            Mark Delivered
+                          </Button>
+                        )}
+                      </Stack>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
         </TableContainer>

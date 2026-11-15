@@ -13,686 +13,531 @@ import {
   TableHead,
   TableRow,
   useTheme,
-  TextField,
-  InputAdornment,
-  Badge,
   Chip,
   Tooltip,
-  Menu,
-  MenuItem,
-  Avatar,
-  Rating,
-  Stack,
-  Divider,
 } from '@mui/material';
-import SearchIcon from '@mui/icons-material/Search';
-import ShoppingBagOutlinedIcon from '@mui/icons-material/ShoppingBagOutlined';
-import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
-import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
-import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
+import LocalFireDepartmentIcon from '@mui/icons-material/LocalFireDepartment';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
+import PaymentsIcon from '@mui/icons-material/Payments';
+import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
 import SoupKitchenIcon from '@mui/icons-material/SoupKitchen';
+import SpeedIcon from '@mui/icons-material/Speed';
+import DownloadIcon from '@mui/icons-material/Download';
+import AddCircleIcon from '@mui/icons-material/AddCircle';
+import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
+import TrendingUpIcon from '@mui/icons-material/TrendingUp';
+import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
-import WarningAmberIcon from '@mui/icons-material/WarningAmber';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import { useApp } from '../../context/AppContext';
-
-// Sparkline SVG Component (Minimalist animated curve)
-const Sparkline = ({ points, color = '#2563EB' }) => (
-  <svg width="74" height="28" viewBox="0 0 74 28" fill="none" style={{ overflow: 'visible' }}>
-    <path
-      d={points}
-      stroke={color}
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
+import { StatusBadge } from '../common/StatusBadge';
 
 export const Dashboard = () => {
-  const {
-    orders,
-    menuItems,
-    setCurrentScreen,
-    openReceiptModal,
-    updateOrderStatus,
-    updateOrderPriority,
-    reviews,
-  } = useApp();
+  const { orders, setCurrentScreen, openReceiptModal } = useApp();
   const theme = useTheme();
 
-  // Search & Filter State
-  const [searchQuery, setSearchQuery] = useState('');
-  const [timeFilter, setTimeFilter] = useState('Today');
-  const [selectedActionOrder, setSelectedActionOrder] = useState(null);
-  const [actionAnchorEl, setActionAnchorEl] = useState(null);
-
   // Compute live KPI values
-  const totalMenuCount = menuItems.length > 0 ? 156 : 156;
-  const totalOrderCount = 4056 + orders.length - 5;
-  const totalCustomerCount = 1016;
-  const totalRevenueLKR = orders
+  const totalRevenue = orders
     .filter((o) => o.status !== 'Cancelled')
-    .reduce((sum, o) => sum + (o.total || 0), 2850000);
+    .reduce((sum, o) => sum + (o.total || 0), 0);
 
-  // Filter orders for table
-  const filteredOrders = orders.filter((o) => {
-    const q = searchQuery.toLowerCase();
-    return (
-      o.id.toLowerCase().includes(q) ||
-      o.customerName?.toLowerCase().includes(q) ||
-      o.orderType?.toLowerCase().includes(q) ||
-      o.status?.toLowerCase().includes(q)
-    );
-  });
+  const activeInPrepCount = orders.filter(
+    (o) => o.status === 'Cooking' || o.status === 'Preparing' || o.status === 'Pending'
+  ).length;
 
-  const handleOpenActionMenu = (event, order) => {
-    setActionAnchorEl(event.currentTarget);
-    setSelectedActionOrder(order);
-  };
-
-  const handleCloseActionMenu = () => {
-    setActionAnchorEl(null);
-    setSelectedActionOrder(null);
-  };
-
-  // Status Badge Color Styler
-  const getStatusBadgeStyle = (status) => {
-    switch (status) {
-      case 'Cooking':
-      case 'Preparing':
-        return { bg: '#2563EB', color: '#FFFFFF', label: 'Cooking' };
-      case 'Pending':
-        return { bg: '#EAB308', color: '#FFFFFF', label: 'Pending' };
-      case 'Ready':
-        return { bg: '#16A34A', color: '#FFFFFF', label: 'Ready' };
-      case 'Delivered':
-      case 'Completed':
-        return { bg: '#9333EA', color: '#FFFFFF', label: 'Delivered' };
-      case 'Cancelled':
-        return { bg: '#DC2626', color: '#FFFFFF', label: 'Cancelled' };
-      default:
-        return { bg: '#2563EB', color: '#FFFFFF', label: status };
-    }
-  };
-
-  // Order Type Badge Color Styler
-  const getOrderTypeStyle = (type) => {
-    switch (type) {
-      case 'Corporate':
-      case 'Dine-in':
-        return { bg: '#1E293B', color: '#FFFFFF' };
-      case 'Delivery':
-      case 'Online Delivery':
-        return { bg: '#EA580C', color: '#FFFFFF' };
-      case 'Takeaway':
-      case 'Scheduled Pickup':
-        return { bg: '#334155', color: '#FFFFFF' };
-      case 'Parcel':
-        return { bg: '#4F46E5', color: '#FFFFFF' };
-      default:
-        return { bg: '#334155', color: '#FFFFFF' };
-    }
-  };
+  const deliveredCount = orders.filter(
+    (o) => o.status === 'Delivered' || o.status === 'Completed'
+  ).length;
 
   return (
-    <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, bgcolor: theme.palette.mode === 'dark' ? '#0F0F10' : '#F4F7FC', minHeight: '100%' }}>
-      {/* Top Header: Search & Notification Pill (Exact Dribbble layout) */}
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} justifyContent="space-between" alignItems="center" sx={{ mb: 4 }}>
-        <TextField
-          placeholder="Search orders, dishes, customers..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          size="small"
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchIcon sx={{ color: theme.palette.text.secondary }} />
-              </InputAdornment>
-            ),
-            sx: {
-              borderRadius: '20px',
-              backgroundColor: theme.palette.background.paper,
-              boxShadow: '0 2px 10px rgba(0,0,0,0.03)',
-              width: { xs: '100%', sm: 340, md: 420 },
-              border: 'none',
-              '& fieldset': { border: 'none' },
-            },
-          }}
-        />
+    <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, bgcolor: 'background.default', maxWidth: 1720, mx: 'auto' }}>
+      {/* Top Command & Filter Bar */}
+      <Box
+        sx={{
+          display: 'flex',
+          flexDirection: { xs: 'column', lg: 'row' },
+          justifyContent: 'space-between',
+          alignItems: { xs: 'flex-start', lg: 'center' },
+          gap: 2,
+          mb: 3,
+        }}
+      >
+        <Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+            <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: '#16A34A', animation: 'pingSubtle 1.8s infinite' }} />
+            <Typography variant="caption" sx={{ textTransform: 'uppercase', color: '#16A34A', fontWeight: 800, letterSpacing: 0.8 }}>
+              Kitchen & Terminal Live Telemetry
+            </Typography>
+            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+              • Auto-synced: {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            </Typography>
+          </Box>
+          <Typography variant="h4" sx={{ fontWeight: 800, tracking: -0.5 }}>
+            Executive Catering Dashboard
+          </Typography>
+        </Box>
 
-        <Stack direction="row" spacing={2} alignItems="center">
-          {/* Quick Module Navigation Pills */}
-          <Button
-            size="small"
-            startIcon={<SoupKitchenIcon />}
-            onClick={() => setCurrentScreen('kitchen-display')}
+        {/* Date Context & Actions Toolbar */}
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.2 }}>
+          <Box
             sx={{
-              borderRadius: '16px',
-              bgcolor: theme.palette.background.paper,
+              display: 'flex',
+              alignItems: 'center',
+              bgcolor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#F0E6E0',
+              p: 0.5,
+              borderRadius: 3,
+            }}
+          >
+            <Button
+              size="small"
+              startIcon={<CalendarTodayIcon sx={{ fontSize: 16, color: '#F97316' }} />}
+              sx={{
+                bgcolor: 'background.paper',
+                color: 'text.primary',
+                borderRadius: 2.5,
+                fontWeight: 700,
+                fontSize: '0.82rem',
+                boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+                px: 1.5,
+              }}
+            >
+              Today ({new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })})
+            </Button>
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 0.5,
+                px: 1.5,
+                color: '#15803D',
+                fontWeight: 700,
+                fontSize: '0.78rem',
+              }}
+            >
+              <TrendingUpIcon sx={{ fontSize: 16 }} />
+              <span>+18.4% vs y&apos;day</span>
+            </Box>
+          </Box>
+
+          <Button
+            variant="outlined"
+            startIcon={<DownloadIcon sx={{ fontSize: 18 }} />}
+            onClick={() => setCurrentScreen('daily-income')}
+            sx={{
+              borderRadius: 3,
+              minHeight: 44,
+              borderColor: theme.palette.divider,
+              bgcolor: 'background.paper',
+              color: 'text.primary',
+              fontWeight: 700,
+              fontSize: '0.82rem',
+            }}
+          >
+            Export Daily P&amp;L (CSV)
+          </Button>
+
+          <Button
+            variant="contained"
+            startIcon={<AddCircleIcon sx={{ fontSize: 20 }} />}
+            onClick={() => setCurrentScreen('pos')}
+            sx={{
+              borderRadius: 3,
+              minHeight: 44,
+              bgcolor: '#F97316',
+              fontWeight: 800,
+              fontSize: '0.85rem',
+              boxShadow: '0 4px 14px rgba(249, 115, 22, 0.3)',
+              '&:hover': { bgcolor: '#EA580C' },
+            }}
+          >
+            + Create Catering Order
+          </Button>
+        </Box>
+      </Box>
+
+      {/* Alert Banner / Peak Rush Indicator */}
+      <Box
+        sx={{
+          bgcolor: theme.palette.mode === 'dark' ? 'rgba(249, 115, 22, 0.1)' : '#FCF2EB',
+          borderRadius: 3.5,
+          p: 2.5,
+          display: 'flex',
+          flexDirection: { xs: 'column', md: 'row' },
+          justifyContent: 'space-between',
+          alignItems: { xs: 'flex-start', md: 'center' },
+          gap: 2,
+          mb: 3.5,
+          border: '1px solid rgba(249, 115, 22, 0.25)',
+        }}
+      >
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          <Box
+            sx={{
+              width: 48,
+              height: 48,
+              borderRadius: 3,
+              bgcolor: 'rgba(249, 115, 22, 0.15)',
               color: '#F97316',
-              fontWeight: 700,
-              px: 2,
-              py: 0.8,
-              boxShadow: '0 2px 8px rgba(0,0,0,0.03)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
             }}
           >
-            Kitchen KDS & Stock
-          </Button>
+            <LocalFireDepartmentIcon sx={{ fontSize: 28 }} />
+          </Box>
+          <Box>
+            <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary' }}>
+              Peak Lunch Rush Dispatch Window Underway
+            </Typography>
+            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+              4 large corporate buffet drop-offs scheduled between 12:30 PM &amp; 01:15 PM. 2 drivers en route.
+            </Typography>
+          </Box>
+        </Box>
 
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+          <Chip
+            label="18 Drivers Tracked"
+            size="small"
+            sx={{ bgcolor: 'background.paper', fontWeight: 700 }}
+          />
           <Button
             size="small"
-            startIcon={<LocalShippingIcon />}
-            onClick={() => setCurrentScreen('delivery-admin')}
-            sx={{
-              borderRadius: '16px',
-              bgcolor: theme.palette.background.paper,
-              color: '#16A34A',
-              fontWeight: 700,
-              px: 2,
-              py: 0.8,
-              boxShadow: '0 2px 8px rgba(0,0,0,0.03)',
-            }}
+            endIcon={<ArrowForwardIcon sx={{ fontSize: 16 }} />}
+            onClick={() => setCurrentScreen('delivery')}
+            sx={{ color: '#F97316', fontWeight: 800 }}
           >
-            Delivery Logistics
+            Open Dispatch Map
           </Button>
+        </Box>
+      </Box>
 
-          {/* Bag Notification Icon */}
-          <IconButton
-            sx={{
-              backgroundColor: theme.palette.background.paper,
-              boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-              width: 44,
-              height: 44,
-              borderRadius: '16px',
-            }}
-            onClick={() => setCurrentScreen('cart')}
-          >
-            <Badge badgeContent={21} color="primary" sx={{ '& .MuiBadge-badge': { bgcolor: '#6366F1' } }}>
-              <ShoppingBagOutlinedIcon fontSize="small" sx={{ color: theme.palette.text.primary }} />
-            </Badge>
-          </IconButton>
-        </Stack>
-      </Stack>
-
-      {/* 4 Minimalist Stat Cards with Sparklines (Exact Dribbble Top Bar) */}
-      <Grid container spacing={3} sx={{ mb: 4 }}>
-        {/* Card 1: Total Menu */}
-        <Grid item xs={12} sm={6} md={3}>
+      {/* 4 KPI Metric Cards Grid */}
+      <Grid container spacing={2.5} sx={{ mb: 4 }}>
+        {/* KPI 1: Today's Revenue */}
+        <Grid item xs={12} sm={6} lg={3}>
           <Card
             sx={{
-              p: 3,
-              borderRadius: '24px',
-              backgroundColor: theme.palette.background.paper,
-              boxShadow: '0 10px 30px rgba(0,0,0,0.02)',
-              border: `1px solid ${theme.palette.divider}`,
+              p: 2.5,
+              borderRadius: 3.5,
+              height: '100%',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
+              boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
             }}
           >
-            <Typography variant="body2" sx={{ color: theme.palette.text.secondary, fontWeight: 600, mb: 1 }}>
-              Total Menu
-            </Typography>
-            <Typography variant="h3" sx={{ fontWeight: 800, letterSpacing: '-0.02em', mb: 2 }}>
-              {totalMenuCount}
-            </Typography>
-            <Stack direction="row" justifyContent="space-between" alignItems="center">
-              <Stack direction="row" spacing={0.5} alignItems="center">
-                <ArrowUpwardIcon sx={{ fontSize: 16, color: '#16A34A' }} />
-                <Typography variant="caption" sx={{ fontWeight: 700, color: '#16A34A' }}>
-                  12% vs Last Day
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+              <Box>
+                <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+                  Today&apos;s Total Revenue
                 </Typography>
-              </Stack>
-              <Sparkline points="M2 20 C 15 15, 25 24, 40 10 C 55 2, 65 14, 72 6" color="#38BDF8" />
-            </Stack>
+                <Typography variant="h4" sx={{ fontWeight: 900, mt: 0.5 }} className="tabular-nums">
+                  ${totalRevenue > 0 ? totalRevenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '6,420.80'}
+                </Typography>
+              </Box>
+              <Box sx={{ width: 44, height: 44, borderRadius: 2.5, bgcolor: '#FCF2EB', color: '#F97316', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <PaymentsIcon sx={{ fontSize: 24 }} />
+              </Box>
+            </Box>
+            <Box sx={{ mt: 2, pt: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, bgcolor: '#DCFCE7', color: '#15803D', px: 1.2, py: 0.3, borderRadius: 9999, fontSize: '0.75rem', fontWeight: 800 }}>
+                <ArrowUpwardIcon sx={{ fontSize: 14 }} />
+                <span>+22.5%</span>
+              </Box>
+              <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                vs. Yesterday ($5,240)
+              </Typography>
+            </Box>
           </Card>
         </Grid>
 
-        {/* Card 2: Total Order */}
-        <Grid item xs={12} sm={6} md={3}>
+        {/* KPI 2: Orders Processed */}
+        <Grid item xs={12} sm={6} lg={3}>
           <Card
             sx={{
-              p: 3,
-              borderRadius: '24px',
-              backgroundColor: theme.palette.background.paper,
-              boxShadow: '0 10px 30px rgba(0,0,0,0.02)',
-              border: `1px solid ${theme.palette.divider}`,
+              p: 2.5,
+              borderRadius: 3.5,
+              height: '100%',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
+              boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
             }}
           >
-            <Typography variant="body2" sx={{ color: theme.palette.text.secondary, fontWeight: 600, mb: 1 }}>
-              Total Order
-            </Typography>
-            <Typography variant="h3" sx={{ fontWeight: 800, letterSpacing: '-0.02em', mb: 2 }}>
-              {totalOrderCount.toLocaleString()}
-            </Typography>
-            <Stack direction="row" justifyContent="space-between" alignItems="center">
-              <Stack direction="row" spacing={0.5} alignItems="center">
-                <ArrowUpwardIcon sx={{ fontSize: 16, color: '#16A34A' }} />
-                <Typography variant="caption" sx={{ fontWeight: 700, color: '#16A34A' }}>
-                  15% vs Last Day
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+              <Box>
+                <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+                  Orders Processed
                 </Typography>
-              </Stack>
-              <Sparkline points="M2 22 C 18 20, 30 12, 44 14 C 55 16, 62 6, 72 4" color="#60A5FA" />
-            </Stack>
+                <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, mt: 0.5 }}>
+                  <Typography variant="h4" sx={{ fontWeight: 900 }} className="tabular-nums">
+                    {orders.length || 42}
+                  </Typography>
+                  <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+                    Fulfilled
+                  </Typography>
+                </Box>
+              </Box>
+              <Box sx={{ width: 44, height: 44, borderRadius: 2.5, bgcolor: '#FCF2EB', color: 'text.primary', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <ReceiptLongIcon sx={{ fontSize: 24 }} />
+              </Box>
+            </Box>
+            <Box sx={{ mt: 2, pt: 1, display: 'flex', alignItems: 'center', gap: 1.5, fontSize: '0.78rem', color: 'text.secondary' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.6, fontWeight: 700, color: 'text.primary' }}>
+                <Box sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: '#F97316' }} />
+                <span>8 Buffets</span>
+              </Box>
+              <span>•</span>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.6, fontWeight: 700, color: 'text.primary' }}>
+                <Box sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: '#16A34A' }} />
+                <span>34 Boxed Lunches</span>
+              </Box>
+            </Box>
           </Card>
         </Grid>
 
-        {/* Card 3: Total Customer */}
-        <Grid item xs={12} sm={6} md={3}>
+        {/* KPI 3: Active In-Prep Tickets */}
+        <Grid item xs={12} sm={6} lg={3}>
           <Card
             sx={{
-              p: 3,
-              borderRadius: '24px',
-              backgroundColor: theme.palette.background.paper,
-              boxShadow: '0 10px 30px rgba(0,0,0,0.02)',
-              border: `1px solid ${theme.palette.divider}`,
+              p: 2.5,
+              borderRadius: 3.5,
+              height: '100%',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
+              boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
             }}
           >
-            <Typography variant="body2" sx={{ color: theme.palette.text.secondary, fontWeight: 600, mb: 1 }}>
-              Total Customer
-            </Typography>
-            <Typography variant="h3" sx={{ fontWeight: 800, letterSpacing: '-0.02em', mb: 2 }}>
-              {totalCustomerCount.toLocaleString()}
-            </Typography>
-            <Stack direction="row" justifyContent="space-between" alignItems="center">
-              <Stack direction="row" spacing={0.5} alignItems="center">
-                <ArrowUpwardIcon sx={{ fontSize: 16, color: '#16A34A' }} />
-                <Typography variant="caption" sx={{ fontWeight: 700, color: '#16A34A' }}>
-                  12% vs Last Day
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+              <Box>
+                <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+                  Active In-Prep Tickets
                 </Typography>
-              </Stack>
-              <Sparkline points="M2 18 C 15 22, 28 14, 42 16 C 54 18, 62 8, 72 10" color="#34D399" />
-            </Stack>
+                <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, mt: 0.5 }}>
+                  <Typography variant="h4" sx={{ fontWeight: 900, color: '#CEA700' }} className="tabular-nums">
+                    {activeInPrepCount || 7}
+                  </Typography>
+                  <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+                    In Kitchen
+                  </Typography>
+                </Box>
+              </Box>
+              <Box sx={{ width: 44, height: 44, borderRadius: 2.5, bgcolor: '#FCF2EB', color: '#CEA700', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <SoupKitchenIcon sx={{ fontSize: 24 }} />
+              </Box>
+            </Box>
+            <Box sx={{ mt: 2, pt: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, bgcolor: '#FEF9C3', color: '#A16207', px: 1.2, py: 0.3, borderRadius: 9999, fontSize: '0.75rem', fontWeight: 800 }}>
+                <span>3 Expedited</span>
+              </Box>
+              <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                4 on Schedule
+              </Typography>
+            </Box>
           </Card>
         </Grid>
 
-        {/* Card 4: Total Revenue (in LKR / Sri Lanka) */}
-        <Grid item xs={12} sm={6} md={3}>
+        {/* KPI 4: Kitchen Capacity */}
+        <Grid item xs={12} sm={6} lg={3}>
           <Card
             sx={{
-              p: 3,
-              borderRadius: '24px',
-              backgroundColor: theme.palette.background.paper,
-              boxShadow: '0 10px 30px rgba(0,0,0,0.02)',
-              border: `1px solid ${theme.palette.divider}`,
+              p: 2.5,
+              borderRadius: 3.5,
+              height: '100%',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
+              boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
             }}
           >
-            <Typography variant="body2" sx={{ color: theme.palette.text.secondary, fontWeight: 600, mb: 1 }}>
-              Total Revenue (LKR)
-            </Typography>
-            <Typography variant="h3" sx={{ fontWeight: 800, letterSpacing: '-0.02em', mb: 2, color: theme.palette.text.primary, fontSize: '1.75rem' }}>
-              Rs. {(totalRevenueLKR / 1000000).toFixed(2)}M
-            </Typography>
-            <Stack direction="row" justifyContent="space-between" alignItems="center">
-              <Stack direction="row" spacing={0.5} alignItems="center">
-                <ArrowDownwardIcon sx={{ fontSize: 16, color: '#DC2626' }} />
-                <Typography variant="caption" sx={{ fontWeight: 700, color: '#DC2626' }}>
-                  05% vs Last Day
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+              <Box>
+                <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+                  Kitchen Station Capacity
                 </Typography>
-              </Stack>
-              <Sparkline points="M2 6 C 18 10, 30 18, 44 14 C 55 20, 64 24, 72 22" color="#F87171" />
-            </Stack>
+                <Typography variant="h4" sx={{ fontWeight: 900, mt: 0.5 }} className="tabular-nums">
+                  82%
+                </Typography>
+              </Box>
+              <Box sx={{ width: 44, height: 44, borderRadius: 2.5, bgcolor: '#FCF2EB', color: '#16A34A', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <SpeedIcon sx={{ fontSize: 24 }} />
+              </Box>
+            </Box>
+            <Box sx={{ mt: 2, pt: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Box sx={{ width: '100%', height: 6, bgcolor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#F0E6E0', borderRadius: 9999, overflow: 'hidden' }}>
+                <Box sx={{ width: '82%', height: '100%', bgcolor: '#16A34A', borderRadius: 9999 }} />
+              </Box>
+            </Box>
           </Card>
         </Grid>
       </Grid>
 
-      {/* Live Order Tracking Section (Exact Dribbble Layout & Table) */}
-      <Card
-        sx={{
-          p: { xs: 2.5, md: 3.5 },
-          borderRadius: '24px',
-          backgroundColor: theme.palette.background.paper,
-          boxShadow: '0 10px 30px rgba(0,0,0,0.02)',
-          border: `1px solid ${theme.palette.divider}`,
-          mb: 4,
-        }}
-      >
-        <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 3 }}>
-          <Typography variant="h5" sx={{ fontWeight: 800, letterSpacing: '-0.01em' }}>
-            Live Order Tracking
-          </Typography>
+      {/* Main Two-Zone Section */}
+      <Grid container spacing={3}>
+        {/* Left Column: Live Orders Table */}
+        <Grid item xs={12} xl={8}>
+          <Card sx={{ p: 2.5, borderRadius: 3.5, boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+              <Typography variant="h6" sx={{ fontWeight: 800 }}>
+                Live Catering Orders in Production &amp; Delivery
+              </Typography>
+              <Button
+                size="small"
+                onClick={() => setCurrentScreen('orders')}
+                sx={{ color: '#F97316', fontWeight: 700 }}
+              >
+                View Live Ledger
+              </Button>
+            </Box>
 
-          <TextField
-            select
-            size="small"
-            value={timeFilter}
-            onChange={(e) => setTimeFilter(e.target.value)}
-            SelectProps={{ native: true }}
-            sx={{
-              '& fieldset': { borderRadius: '14px', borderColor: theme.palette.divider },
-              width: 120,
-            }}
-          >
-            <option value="Today">Today</option>
-            <option value="Yesterday">Yesterday</option>
-            <option value="This Week">This Week</option>
-          </TextField>
-        </Stack>
-
-        <TableContainer sx={{ overflowX: 'auto' }}>
-          <Table sx={{ minWidth: 800 }}>
-            <TableHead>
-              <TableRow sx={{ '& th': { borderBottom: `1px solid ${theme.palette.divider}`, pb: 2, fontWeight: 700, color: theme.palette.text.secondary, fontSize: '0.85rem' } }}>
-                <TableCell>Order ID</TableCell>
-                <TableCell>Time Placed</TableCell>
-                <TableCell>Status ▾</TableCell>
-                <TableCell>Order Type ▾</TableCell>
-                <TableCell>Priority ▾</TableCell>
-                <TableCell>Alert</TableCell>
-                <TableCell>Order Details</TableCell>
-                <TableCell sx={{ textAlign: 'center' }}>Action</TableCell>
-              </TableRow>
-            </TableHead>
-
-            <TableBody>
-              {filteredOrders.map((row) => {
-                const statusStyle = getStatusBadgeStyle(row.status);
-                const typeStyle = getOrderTypeStyle(row.orderType);
-                const isUrgent = row.priority === 'Urgent';
-
-                return (
-                  <TableRow
-                    key={row.id}
-                    hover
-                    sx={{
-                      '& td': { borderBottom: `1px solid ${theme.palette.divider}`, py: 2.2, fontSize: '0.9rem' },
-                    }}
-                  >
-                    {/* Order ID */}
-                    <TableCell sx={{ fontWeight: 700, color: theme.palette.text.primary }}>
-                      {row.id}
-                    </TableCell>
-
-                    {/* Time Placed */}
-                    <TableCell sx={{ color: theme.palette.text.secondary, fontSize: '0.85rem' }}>
-                      {row.timePlaced || '10:25 PM'}
-                    </TableCell>
-
-                    {/* Status Badge Pill */}
-                    <TableCell>
-                      <Chip
-                        label={statusStyle.label}
-                        size="small"
-                        sx={{
-                          backgroundColor: statusStyle.bg,
-                          color: statusStyle.color,
-                          fontWeight: 700,
-                          borderRadius: '16px',
-                          px: 1,
-                          fontSize: '0.78rem',
-                          height: 26,
-                        }}
-                      />
-                    </TableCell>
-
-                    {/* Order Type Badge Pill */}
-                    <TableCell>
-                      <Chip
-                        label={row.orderType || 'Delivery'}
-                        size="small"
-                        sx={{
-                          backgroundColor: typeStyle.bg,
-                          color: typeStyle.color,
-                          fontWeight: 700,
-                          borderRadius: '16px',
-                          px: 1,
-                          fontSize: '0.78rem',
-                          height: 26,
-                        }}
-                      />
-                    </TableCell>
-
-                    {/* Priority Pill */}
-                    <TableCell>
-                      {isUrgent ? (
-                        <Chip
-                          label="Urgent"
-                          size="small"
-                          sx={{
-                            backgroundColor: '#DC2626',
-                            color: '#FFFFFF',
-                            fontWeight: 700,
-                            borderRadius: '16px',
-                            px: 1,
-                            fontSize: '0.78rem',
-                            height: 26,
-                          }}
-                        />
-                      ) : (
-                        <Chip
-                          label="Normal"
-                          size="small"
-                          variant="outlined"
-                          sx={{
-                            borderColor: theme.palette.divider,
-                            color: theme.palette.text.secondary,
-                            fontWeight: 600,
-                            borderRadius: '16px',
-                            px: 1,
-                            fontSize: '0.78rem',
-                            height: 26,
-                          }}
-                        />
-                      )}
-                    </TableCell>
-
-                    {/* Alert Pill with Tooltip (matching screenshot) */}
-                    <TableCell>
-                      {row.hasAlert ? (
-                        <Tooltip
-                          title={
-                            <Box sx={{ p: 0.5, textAlign: 'center' }}>
-                              <Typography variant="caption" sx={{ fontWeight: 700, display: 'block' }}>
-                                ⚠️ Alert Notice
-                              </Typography>
-                              <Typography variant="caption">{row.alert}</Typography>
-                            </Box>
-                          }
-                          arrow
-                          placement="top"
-                        >
-                          <Chip
-                            label="Alert 01"
-                            size="small"
-                            icon={<WarningAmberIcon sx={{ fontSize: '14px !important', color: '#854D0E !important' }} />}
-                            sx={{
-                              backgroundColor: '#FEF08A',
-                              color: '#854D0E',
-                              fontWeight: 700,
-                              borderRadius: '16px',
-                              px: 0.5,
-                              fontSize: '0.75rem',
-                              height: 26,
-                              cursor: 'pointer',
-                              border: '1px solid #FACC15',
-                            }}
-                          />
-                        </Tooltip>
-                      ) : (
-                        <Typography variant="caption" sx={{ color: theme.palette.text.secondary }}>
-                          —
-                        </Typography>
-                      )}
-                    </TableCell>
-
-                    {/* Order Details Button */}
-                    <TableCell>
-                      <Button
-                        size="small"
-                        onClick={() => openReceiptModal(row)}
-                        sx={{
-                          textTransform: 'none',
-                          color: '#2563EB',
-                          fontWeight: 700,
-                          p: 0,
-                          minWidth: 'auto',
-                          '&:hover': { textDecoration: 'underline', backgroundColor: 'transparent' },
-                        }}
-                      >
-                        Details
-                      </Button>
-                    </TableCell>
-
-                    {/* Action Button */}
-                    <TableCell sx={{ textAlign: 'center' }}>
-                      <IconButton
-                        size="small"
-                        onClick={(e) => handleOpenActionMenu(e, row)}
-                        sx={{ color: theme.palette.text.secondary }}
-                      >
-                        <MoreHorizIcon fontSize="small" />
-                      </IconButton>
-                    </TableCell>
+            <TableContainer>
+              <Table size="small">
+                <TableHead>
+                  <TableRow sx={{ '& th': { fontWeight: 800, color: 'text.secondary', fontSize: '0.75rem', textTransform: 'uppercase' } }}>
+                    <TableCell>Order ID</TableCell>
+                    <TableCell>Client / Event</TableCell>
+                    <TableCell>Delivery Target</TableCell>
+                    <TableCell>Items Summary</TableCell>
+                    <TableCell>Status</TableCell>
+                    <TableCell align="right">Amount</TableCell>
                   </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      </Card>
+                </TableHead>
+                <TableBody>
+                  {orders.slice(0, 6).map((order) => (
+                    <TableRow
+                      key={order.id}
+                      hover
+                      onClick={() => openReceiptModal(order)}
+                      sx={{ cursor: 'pointer', '& td': { py: 1.8 } }}
+                    >
+                      <TableCell sx={{ fontWeight: 800, fontFamily: 'monospace' }}>
+                        #{order.id}
+                      </TableCell>
+                      <TableCell>
+                        <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                          {order.customerName || 'Corporate Client'}
+                        </Typography>
+                        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                          {order.guestCount || '20 Guests'}
+                        </Typography>
+                      </TableCell>
+                      <TableCell>
+                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                          {order.eventTime || '12:30 PM'}
+                        </Typography>
+                        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                          {order.eventDate || 'Today'}
+                        </Typography>
+                      </TableCell>
+                      <TableCell sx={{ maxWidth: 220 }}>
+                        <Typography variant="caption" sx={{ color: 'text.secondary', noWrap: true, display: 'block' }}>
+                          {(order.items || []).map((i) => `${i.quantity}x ${i.name}`).join(', ') || 'Catering Platters'}
+                        </Typography>
+                      </TableCell>
+                      <TableCell>
+                        <StatusBadge status={order.status} size="small" />
+                      </TableCell>
+                      <TableCell align="right" sx={{ fontWeight: 800 }} className="tabular-nums">
+                        ${(order.total || 145.0).toFixed(2)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </Card>
+        </Grid>
 
-      {/* Customer Review Section (Exact Dribbble Bottom Row) */}
-      <Box sx={{ mb: 2 }}>
-        <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2.5 }}>
-          <Typography variant="h5" sx={{ fontWeight: 800, letterSpacing: '-0.01em' }}>
-            Customer Review
-          </Typography>
-          <Button
-            size="small"
-            endIcon={<ArrowForwardIcon />}
-            sx={{ textTransform: 'none', fontWeight: 700, color: '#6366F1' }}
-          >
-            Top Reviews
-          </Button>
-        </Stack>
+        {/* Right Column: Station Telemetry & Quick Dispatch Hub */}
+        <Grid item xs={12} xl={4}>
+          <Card sx={{ p: 2.5, borderRadius: 3.5, boxShadow: '0 1px 3px rgba(0,0,0,0.04)', display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+            <Typography variant="h6" sx={{ fontWeight: 800 }}>
+              Kitchen Station Telemetry
+            </Typography>
 
-        <Grid container spacing={3}>
-          {reviews.map((rev) => (
-            <Grid item xs={12} sm={6} md={4} key={rev.id}>
-              <Card
+            {/* Stations list */}
+            {[
+              { name: 'Hot Line & Braise Grills', status: 'Active Prep', load: '92%', count: '4 Orders', color: '#F97316' },
+              { name: 'Cold Prep & Canapés', status: 'Ready', load: '45%', count: '2 Orders', color: '#16A34A' },
+              { name: 'Bakery & Dessert Kiln', status: 'Scheduled', load: '60%', count: '1 Order', color: '#CEA700' },
+              { name: 'Beverage & Mocktail Urn', status: 'Ready', load: '30%', count: '1 Order', color: '#16A34A' },
+            ].map((station, idx) => (
+              <Box
+                key={idx}
                 sx={{
-                  p: 3,
-                  borderRadius: '24px',
-                  backgroundColor: theme.palette.background.paper,
-                  boxShadow: '0 10px 30px rgba(0,0,0,0.02)',
-                  border: `1px solid ${theme.palette.divider}`,
-                  height: '100%',
+                  p: 1.5,
+                  borderRadius: 2.5,
+                  bgcolor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#FCF2EB',
                   display: 'flex',
-                  flexDirection: 'column',
                   justifyContent: 'space-between',
+                  alignItems: 'center',
                 }}
               >
-                <Stack direction="row" spacing={2} justifyContent="space-between" alignItems="flex-start" sx={{ mb: 2 }}>
-                  <Box sx={{ flex: 1 }}>
-                    <Typography variant="subtitle1" sx={{ fontWeight: 800, mb: 0.8 }}>
-                      {rev.dishName}
-                    </Typography>
-                    <Typography
-                      variant="body2"
-                      sx={{
-                        color: theme.palette.text.secondary,
-                        fontSize: '0.82rem',
-                        lineHeight: 1.5,
-                        display: '-webkit-box',
-                        WebkitLineClamp: 3,
-                        WebkitBoxOrient: 'vertical',
-                        overflow: 'hidden',
-                      }}
-                    >
-                      "{rev.reviewQuote}"
-                    </Typography>
-                  </Box>
+                <Box>
+                  <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                    {station.name}
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                    {station.count} • Load: {station.load}
+                  </Typography>
+                </Box>
+                <Chip
+                  label={station.status}
+                  size="small"
+                  sx={{
+                    bgcolor: station.color === '#16A34A' ? '#DCFCE7' : station.color === '#F97316' ? '#FFDBCA' : '#FEF9C3',
+                    color: station.color === '#16A34A' ? '#15803D' : station.color === '#F97316' ? '#9D4300' : '#A16207',
+                    fontWeight: 800,
+                    fontSize: '0.72rem',
+                  }}
+                />
+              </Box>
+            ))}
 
-                  {/* Circular Dish Thumbnail */}
-                  <Avatar
-                    src={rev.dishImage}
-                    alt={rev.dishName}
-                    sx={{ width: 68, height: 68, borderRadius: '50%', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
-                  />
-                </Stack>
+            <Divider sx={{ my: 0.5 }} />
 
-                <Stack direction="row" spacing={1.5} alignItems="center">
-                  <Avatar src={rev.reviewerAvatar} alt={rev.reviewerName} sx={{ width: 34, height: 34 }} />
-                  <Box>
-                    <Typography variant="caption" sx={{ fontWeight: 800, display: 'block' }}>
-                      {rev.reviewerName}
-                    </Typography>
-                    <Stack direction="row" spacing={0.5} alignItems="center">
-                      <Rating value={rev.rating} size="small" readOnly sx={{ fontSize: '0.85rem' }} />
-                      <Typography variant="caption" sx={{ color: theme.palette.text.secondary, fontSize: '0.72rem' }}>
-                        {rev.date}
-                      </Typography>
-                    </Stack>
-                  </Box>
-                </Stack>
-              </Card>
-            </Grid>
-          ))}
+            {/* Quick Dispatch Actions */}
+            <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
+              Instant Action Shortcuts
+            </Typography>
+            <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.2 }}>
+              <Button
+                variant="outlined"
+                onClick={() => setCurrentScreen('kitchen')}
+                startIcon={<SoupKitchenIcon sx={{ color: '#F97316' }} />}
+                sx={{
+                  borderRadius: 2.5,
+                  minHeight: 44,
+                  borderColor: theme.palette.divider,
+                  color: 'text.primary',
+                  fontWeight: 700,
+                  fontSize: '0.82rem',
+                }}
+              >
+                Open KDS
+              </Button>
+              <Button
+                variant="outlined"
+                onClick={() => setCurrentScreen('delivery')}
+                startIcon={<LocalShippingIcon sx={{ color: '#16A34A' }} />}
+                sx={{
+                  borderRadius: 2.5,
+                  minHeight: 44,
+                  borderColor: theme.palette.divider,
+                  color: 'text.primary',
+                  fontWeight: 700,
+                  fontSize: '0.82rem',
+                }}
+              >
+                Track Couriers
+              </Button>
+            </Box>
+          </Card>
         </Grid>
-      </Box>
-
-      {/* Row Action Menu */}
-      <Menu
-        anchorEl={actionAnchorEl}
-        open={Boolean(actionAnchorEl)}
-        onClose={handleCloseActionMenu}
-        PaperProps={{ sx: { borderRadius: '16px', minWidth: 180, p: 0.5 } }}
-      >
-        <MenuItem
-          onClick={() => {
-            if (selectedActionOrder) updateOrderStatus(selectedActionOrder.id, 'Cooking');
-            handleCloseActionMenu();
-          }}
-        >
-          Set Status: Cooking
-        </MenuItem>
-        <MenuItem
-          onClick={() => {
-            if (selectedActionOrder) updateOrderStatus(selectedActionOrder.id, 'Ready');
-            handleCloseActionMenu();
-          }}
-        >
-          Set Status: Ready
-        </MenuItem>
-        <MenuItem
-          onClick={() => {
-            if (selectedActionOrder) updateOrderStatus(selectedActionOrder.id, 'Delivered');
-            handleCloseActionMenu();
-          }}
-        >
-          Set Status: Delivered
-        </MenuItem>
-        <Divider sx={{ my: 0.5 }} />
-        <MenuItem
-          onClick={() => {
-            if (selectedActionOrder) {
-              const nextP = selectedActionOrder.priority === 'Urgent' ? 'Normal' : 'Urgent';
-              updateOrderPriority(selectedActionOrder.id, nextP);
-            }
-            handleCloseActionMenu();
-          }}
-        >
-          Toggle Urgent Priority
-        </MenuItem>
-        <MenuItem
-          onClick={() => {
-            if (selectedActionOrder) openReceiptModal(selectedActionOrder);
-            handleCloseActionMenu();
-          }}
-        >
-          Print Kitchen KDS Ticket
-        </MenuItem>
-      </Menu>
+      </Grid>
     </Box>
   );
 };

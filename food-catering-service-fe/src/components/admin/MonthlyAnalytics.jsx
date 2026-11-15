@@ -27,7 +27,7 @@ import { useApp } from '../../context/AppContext';
 import { reportsApi } from '../../api';
 
 export const MonthlyAnalytics = () => {
-  const { cateringSettings } = useApp();
+  const { cateringSettings, orders = [] } = useApp();
   const theme = useTheme();
 
   const [selectedMonth, setSelectedMonth] = useState('2026-11');
@@ -57,32 +57,71 @@ export const MonthlyAnalytics = () => {
     };
   }, [selectedMonth]);
 
-  // Weekly income distribution data in LKR
+  // Filter valid orders matching selectedMonth
+  const monthlyOrders = orders.filter((o) => {
+    if (o.status === 'Cancelled') return false;
+    const dateStr = o.createdAt ? new Date(o.createdAt).toISOString() : '';
+    return dateStr.startsWith(selectedMonth);
+  });
+
+  // Calculate 4 weekly buckets
+  const w1Orders = monthlyOrders.filter((o) => {
+    const day = new Date(o.createdAt).getDate();
+    return day >= 1 && day <= 7;
+  });
+  const w2Orders = monthlyOrders.filter((o) => {
+    const day = new Date(o.createdAt).getDate();
+    return day >= 8 && day <= 14;
+  });
+  const w3Orders = monthlyOrders.filter((o) => {
+    const day = new Date(o.createdAt).getDate();
+    return day >= 15 && day <= 21;
+  });
+  const w4Orders = monthlyOrders.filter((o) => {
+    const day = new Date(o.createdAt).getDate();
+    return day >= 22;
+  });
+
   const weeklyData = [
-    { week: 'Week 1 (Nov 1 - 7)', revenue: 685000, orders: 177 },
-    { week: 'Week 2 (Nov 8 - 14)', revenue: 742000, orders: 192 },
-    { week: 'Week 3 (Nov 15 - 21)', revenue: 810500, orders: 215 },
-    { week: 'Week 4 (Nov 22 - 30)', revenue: 945000, orders: 248 },
+    { week: 'Week 1 (Days 1 - 7)', revenue: w1Orders.reduce((sum, o) => sum + (o.total || 0), 0), orders: w1Orders.length },
+    { week: 'Week 2 (Days 8 - 14)', revenue: w2Orders.reduce((sum, o) => sum + (o.total || 0), 0), orders: w2Orders.length },
+    { week: 'Week 3 (Days 15 - 21)', revenue: w3Orders.reduce((sum, o) => sum + (o.total || 0), 0), orders: w3Orders.length },
+    { week: 'Week 4 (Days 22+)', revenue: w4Orders.reduce((sum, o) => sum + (o.total || 0), 0), orders: w4Orders.length },
   ];
 
-  const maxWeeklyRevenue = Math.max(...weeklyData.map((w) => w.revenue));
+  const maxWeeklyRevenue = Math.max(...weeklyData.map((w) => w.revenue), 1);
   const totalMonthlyIncome = serverAnalytics?.totalMonthlyIncome !== undefined && serverAnalytics.totalMonthlyIncome > 0
     ? Number(serverAnalytics.totalMonthlyIncome)
-    : weeklyData.reduce((sum, w) => sum + w.revenue, 0);
+    : monthlyOrders.reduce((sum, o) => sum + (o.total || 0), 0);
 
   const totalMonthlyOrders = serverAnalytics?.totalMonthlyOrders !== undefined && serverAnalytics.totalMonthlyOrders > 0
     ? Number(serverAnalytics.totalMonthlyOrders)
-    : weeklyData.reduce((sum, w) => sum + w.orders, 0);
-
-  // Category breakdown calculation (LKR)
-  const defaultCategoryStats = [
-    { name: 'Catering Packages', orders: 320, percentage: 45, revenue: 1435000, color: '#F97316' },
-    { name: 'Rice & Biryani', orders: 248, percentage: 30, revenue: 955000, color: '#3B82F6' },
-    { name: 'Short Eats & Platters', orders: 165, percentage: 15, revenue: 478000, color: '#16A34A' },
-    { name: 'Desserts & Beverages', orders: 112, percentage: 10, revenue: 314000, color: '#FACC15' },
-  ];
+    : monthlyOrders.length;
 
   const paletteColors = ['#F97316', '#3B82F6', '#16A34A', '#FACC15', '#8B5CF6'];
+
+  // Aggregate category stats from monthly orders
+  const categoryMap = {};
+  monthlyOrders.forEach((ord) => {
+    (ord.items || []).forEach((item) => {
+      const cat = item.category || 'Catering Orders';
+      if (!categoryMap[cat]) {
+        categoryMap[cat] = { orders: 0, revenue: 0 };
+      }
+      categoryMap[cat].orders += item.quantity || 1;
+      categoryMap[cat].revenue += (item.price || 0) * (item.quantity || 1);
+    });
+  });
+
+  const totalCatRevenue = Object.values(categoryMap).reduce((sum, c) => sum + c.revenue, 0);
+
+  const computedCategoryStats = Object.entries(categoryMap).map(([name, data], idx) => ({
+    name,
+    orders: data.orders,
+    revenue: data.revenue,
+    percentage: totalCatRevenue > 0 ? Math.round((data.revenue / totalCatRevenue) * 100) : 0,
+    color: paletteColors[idx % paletteColors.length],
+  }));
 
   const categoryStats = serverAnalytics?.categoryBreakdown && serverAnalytics.categoryBreakdown.length > 0
     ? serverAnalytics.categoryBreakdown.map((cat, idx) => ({
@@ -92,16 +131,26 @@ export const MonthlyAnalytics = () => {
         revenue: Number(cat.totalRevenue),
         color: paletteColors[idx % paletteColors.length],
       }))
-    : defaultCategoryStats;
+    : computedCategoryStats;
 
-  // Top selling items leaderboard (LKR)
-  const defaultTopSellingItems = [
-    { name: 'Boardroom Lunch Package', category: 'Catering Packages', sold: 280, revenue: 518000, pct: 98 },
-    { name: 'Grand Ceylon Biryani Party Tray', category: 'Trays & Platters', sold: 195, revenue: 2827500, pct: 92 },
-    { name: 'Dutch Burgher Lamprais Platter', category: 'Trays & Platters', sold: 142, revenue: 1917000, pct: 84 },
-    { name: 'Royal Cardamom Watalappan Pot', category: 'Desserts', sold: 120, revenue: 420000, pct: 72 },
-    { name: 'Cocktail Short Eats Platter (30 Pcs)', category: 'Short Eats', sold: 110, revenue: 748000, pct: 65 },
-  ];
+  // Aggregate top selling items
+  const itemMap = {};
+  monthlyOrders.forEach((ord) => {
+    (ord.items || []).forEach((item) => {
+      if (!itemMap[item.name]) {
+        itemMap[item.name] = { name: item.name, category: item.category || 'Catering Dish', sold: 0, revenue: 0 };
+      }
+      itemMap[item.name].sold += item.quantity || 1;
+      itemMap[item.name].revenue += (item.price || 0) * (item.quantity || 1);
+    });
+  });
+
+  const sortedItems = Object.values(itemMap).sort((a, b) => b.sold - a.sold);
+  const maxSold = sortedItems[0]?.sold || 1;
+  const computedTopSelling = sortedItems.slice(0, 5).map((it) => ({
+    ...it,
+    pct: Math.round((it.sold / maxSold) * 100),
+  }));
 
   const topSellingItems = serverAnalytics?.topSellingItems && serverAnalytics.topSellingItems.length > 0
     ? serverAnalytics.topSellingItems.map((item, idx) => ({
@@ -111,7 +160,7 @@ export const MonthlyAnalytics = () => {
         revenue: Number(item.totalRevenue),
         pct: Math.max(20, 100 - idx * 15),
       }))
-    : defaultTopSellingItems;
+    : computedTopSelling;
 
   return (
     <Box sx={{ p: { xs: 2, sm: 3 }, maxWidth: 1400, mx: 'auto' }}>
@@ -325,7 +374,7 @@ export const MonthlyAnalytics = () => {
                           boxShadow: '0 4px 12px rgba(0,0,0,0.2)',
                         }}
                       >
-                        ${w.revenue.toFixed(2)} ({w.orders} orders)
+                        {cateringSettings?.currency || 'Rs. '}{w.revenue.toLocaleString()} ({w.orders} orders)
                       </Box>
                     )}
 
@@ -371,38 +420,48 @@ export const MonthlyAnalytics = () => {
               Proportional distribution of dish types ordered
             </Typography>
 
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', my: 2 }}>
-              {/* Responsive SVG Donut Chart */}
-              <svg width="180" height="180" viewBox="0 0 100 100">
-                <circle cx="50" cy="50" r="38" fill="none" stroke="#F97316" strokeWidth="16" strokeDasharray="100 138" strokeDashoffset="0" />
-                <circle cx="50" cy="50" r="38" fill="none" stroke="#3B82F6" strokeWidth="16" strokeDasharray="67 171" strokeDashoffset="-100" />
-                <circle cx="50" cy="50" r="38" fill="none" stroke="#16A34A" strokeWidth="16" strokeDasharray="43 195" strokeDashoffset="-167" />
-                <circle cx="50" cy="50" r="38" fill="none" stroke="#FACC15" strokeWidth="16" strokeDasharray="28 210" strokeDashoffset="-210" />
-                <text x="50" y="48" textAnchor="middle" fontSize="11" fontWeight="700" fill={theme.palette.text.primary}>
-                  594
-                </text>
-                <text x="50" y="60" textAnchor="middle" fontSize="6" fill={theme.palette.text.secondary}>
-                  Total Items
-                </text>
-              </svg>
-            </Box>
-
-            {/* Legend */}
-            <Stack spacing={1}>
-              {categoryStats.map((cat) => (
-                <Box key={cat.name} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Box sx={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: cat.color }} />
-                    <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                      {cat.name}
-                    </Typography>
-                  </Box>
-                  <Typography variant="body2" sx={{ fontWeight: 700 }} className="tabular-nums">
-                    {cat.percentage}% ({cat.orders})
-                  </Typography>
+            {categoryStats.length === 0 ? (
+              <Box sx={{ py: 6, textAlign: 'center' }}>
+                <Typography variant="body2" sx={{ color: theme.palette.text.secondary }}>
+                  No order data to display in category chart.
+                </Typography>
+              </Box>
+            ) : (
+              <>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', my: 2 }}>
+                  {/* Responsive SVG Donut Chart */}
+                  <svg width="180" height="180" viewBox="0 0 100 100">
+                    <circle cx="50" cy="50" r="38" fill="none" stroke="#F97316" strokeWidth="16" strokeDasharray="100 138" strokeDashoffset="0" />
+                    <circle cx="50" cy="50" r="38" fill="none" stroke="#3B82F6" strokeWidth="16" strokeDasharray="67 171" strokeDashoffset="-100" />
+                    <circle cx="50" cy="50" r="38" fill="none" stroke="#16A34A" strokeWidth="16" strokeDasharray="43 195" strokeDashoffset="-167" />
+                    <circle cx="50" cy="50" r="38" fill="none" stroke="#FACC15" strokeWidth="16" strokeDasharray="28 210" strokeDashoffset="-210" />
+                    <text x="50" y="48" textAnchor="middle" fontSize="11" fontWeight="700" fill={theme.palette.text.primary}>
+                      {categoryStats.reduce((sum, c) => sum + c.orders, 0)}
+                    </text>
+                    <text x="50" y="60" textAnchor="middle" fontSize="6" fill={theme.palette.text.secondary}>
+                      Total Items
+                    </text>
+                  </svg>
                 </Box>
-              ))}
-            </Stack>
+
+                {/* Legend */}
+                <Stack spacing={1}>
+                  {categoryStats.map((cat) => (
+                    <Box key={cat.name} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <Box sx={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: cat.color }} />
+                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                          {cat.name}
+                        </Typography>
+                      </Box>
+                      <Typography variant="body2" sx={{ fontWeight: 700 }} className="tabular-nums">
+                        {cat.percentage}% ({cat.orders})
+                      </Typography>
+                    </Box>
+                  ))}
+                </Stack>
+              </>
+            )}
           </Card>
         </Grid>
       </Grid>
@@ -426,16 +485,24 @@ export const MonthlyAnalytics = () => {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {categoryStats.map((cat) => (
-                    <TableRow key={cat.name} hover>
-                      <TableCell sx={{ fontWeight: 600 }}>{cat.name}</TableCell>
-                      <TableCell className="tabular-nums">{cat.orders}</TableCell>
-                      <TableCell className="tabular-nums">{cat.percentage}%</TableCell>
-                      <TableCell sx={{ fontWeight: 700, color: '#16A34A' }} className="tabular-nums">
-                        {cateringSettings?.currency || 'Rs. '}{cat.revenue.toLocaleString()}
+                  {categoryStats.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={4} align="center" sx={{ py: 4, color: theme.palette.text.secondary }}>
+                        No category sales recorded this month
                       </TableCell>
                     </TableRow>
-                  ))}
+                  ) : (
+                    categoryStats.map((cat) => (
+                      <TableRow key={cat.name} hover>
+                        <TableCell sx={{ fontWeight: 600 }}>{cat.name}</TableCell>
+                        <TableCell className="tabular-nums">{cat.orders}</TableCell>
+                        <TableCell className="tabular-nums">{cat.percentage}%</TableCell>
+                        <TableCell sx={{ fontWeight: 700, color: '#16A34A' }} className="tabular-nums">
+                          {cateringSettings?.currency || 'Rs. '}{cat.revenue.toLocaleString()}
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
                 </TableBody>
               </Table>
             </TableContainer>
@@ -448,55 +515,63 @@ export const MonthlyAnalytics = () => {
             <Typography variant="h6" sx={{ fontWeight: 700, mb: 1.5 }}>
               Top Selling Dishes Leaderboard
             </Typography>
-            <Stack spacing={2}>
-              {topSellingItems.map((item, index) => (
-                <Box key={item.name}>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <Typography
-                        variant="caption"
-                        sx={{
-                          width: 20,
-                          height: 20,
-                          borderRadius: '50%',
-                          backgroundColor: index === 0 ? '#F97316' : 'rgba(120, 113, 108, 0.15)',
-                          color: index === 0 ? '#FFFFFF' : theme.palette.text.primary,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          fontWeight: 700,
-                        }}
-                      >
-                        {index + 1}
-                      </Typography>
-                      <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                        {item.name}
+            {topSellingItems.length === 0 ? (
+              <Box sx={{ py: 6, textAlign: 'center' }}>
+                <Typography variant="body2" sx={{ color: theme.palette.text.secondary }}>
+                  No items sold yet this month.
+                </Typography>
+              </Box>
+            ) : (
+              <Stack spacing={2}>
+                {topSellingItems.map((item, index) => (
+                  <Box key={item.name}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <Typography
+                          variant="caption"
+                          sx={{
+                            width: 20,
+                            height: 20,
+                            borderRadius: '50%',
+                            backgroundColor: index === 0 ? '#F97316' : 'rgba(120, 113, 108, 0.15)',
+                            color: index === 0 ? '#FFFFFF' : theme.palette.text.primary,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontWeight: 700,
+                          }}
+                        >
+                          {index + 1}
+                        </Typography>
+                        <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                          {item.name}
+                        </Typography>
+                      </Box>
+                      <Typography variant="body2" sx={{ fontWeight: 700, color: '#16A34A' }} className="tabular-nums">
+                        {cateringSettings?.currency || 'Rs. '}{item.revenue.toLocaleString()}
                       </Typography>
                     </Box>
-                    <Typography variant="body2" sx={{ fontWeight: 700, color: '#16A34A' }} className="tabular-nums">
-                      {cateringSettings?.currency || 'Rs. '}{item.revenue.toLocaleString()}
+
+                    <LinearProgress
+                      variant="determinate"
+                      value={item.pct}
+                      sx={{
+                        height: 7,
+                        borderRadius: 4,
+                        backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)',
+                        '& .MuiLinearProgress-bar': {
+                          backgroundColor: index === 0 ? '#F97316' : index === 1 ? '#FB923C' : '#3B82F6',
+                          borderRadius: 4,
+                        },
+                      }}
+                    />
+                    <Typography variant="caption" sx={{ color: theme.palette.text.secondary, mt: 0.3, display: 'block' }}>
+                      {item.sold} orders placed ({item.category})
                     </Typography>
                   </Box>
-
-                  <LinearProgress
-                    variant="determinate"
-                    value={item.pct}
-                    sx={{
-                      height: 7,
-                      borderRadius: 4,
-                      backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)',
-                      '& .MuiLinearProgress-bar': {
-                        backgroundColor: index === 0 ? '#F97316' : index === 1 ? '#FB923C' : '#3B82F6',
-                        borderRadius: 4,
-                      },
-                    }}
-                  />
-                  <Typography variant="caption" sx={{ color: theme.palette.text.secondary, mt: 0.3, display: 'block' }}>
-                    {item.sold} orders placed ({item.category})
-                  </Typography>
-                </Box>
-              ))}
-            </Stack>
+                ))}
+              </Stack>
+            )}
           </Card>
         </Grid>
       </Grid>

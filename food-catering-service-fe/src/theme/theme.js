@@ -31,14 +31,21 @@ export const getAppTheme = (mode = 'light') => {
         contrastText: '#FFFFFF',
       },
       background: {
-        default: isDark ? '#0F0F10' : '#FAFAF9',
-        paper: isDark ? '#1A1A1C' : '#FFFFFF',
+        default: isDark ? '#14110F' : '#FFF8F5', // Warm base canvas as per Stitch DESIGN.md
+        paper: isDark ? '#1E1A17' : '#FFFFFF',
+      },
+      surfaceContainer: {
+        lowest: isDark ? '#181412' : '#FFFFFF',
+        low: isDark ? '#231E1A' : '#FCF2EB',
+        normal: isDark ? '#2A2420' : '#F6ECE6',
+        high: isDark ? '#332C27' : '#F0E6E0',
+        highest: isDark ? '#3C342E' : '#EAE1DA',
       },
       text: {
-        primary: isDark ? '#F5F5F4' : '#1C1917',
-        secondary: isDark ? '#A8A29E' : '#78716C',
+        primary: isDark ? '#F5F5F4' : '#1F1B17',
+        secondary: isDark ? '#B39F93' : '#584237',
       },
-      divider: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+      divider: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(140, 113, 100, 0.14)',
     },
     typography: {
       fontFamily: "'Inter', system-ui, -apple-system, sans-serif",

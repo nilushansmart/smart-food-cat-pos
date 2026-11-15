@@ -1,8 +1,9 @@
 package com.cateringpos.dto.request;
 
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotNull;
 import lombok.*;
+
+import java.math.BigDecimal;
 
 @Getter
 @Setter
@@ -11,12 +12,15 @@ import lombok.*;
 @Builder
 public class OrderItemRequest {
 
-    @NotNull(message = "Menu item ID is required")
     private Long menuItemId;
 
-    @NotNull(message = "Quantity is required")
+    private String itemName;
+
+    private BigDecimal unitPrice;
+
     @Min(value = 1, message = "Quantity must be at least 1")
-    private Integer quantity;
+    @Builder.Default
+    private Integer quantity = 1;
 
     private String specialNote;
 }

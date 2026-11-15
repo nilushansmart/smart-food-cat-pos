@@ -68,19 +68,42 @@ export const AppProvider = ({ children }) => {
     return saved !== null ? JSON.parse(saved) : false;
   });
 
-  // Current active user
+  // Helper to map role to initial active screen
+  const getInitialScreenForRole = (role) => {
+    switch (role) {
+      case 'Kitchen':
+        return 'kitchen-display';
+      case 'Delivery':
+        return 'delivery-admin';
+      case 'Staff':
+        return 'pos';
+      case 'Customer':
+        return 'home';
+      case 'Admin':
+      default:
+        return 'dashboard';
+    }
+  };
+
+  // Current active user (authenticated with JWT token - opens login if null)
   const [currentUser, setCurrentUser] = useState(() => {
+    const token = localStorage.getItem('stitch_token');
+    if (!token) return null; // No JWT token -> open login page first!
     const saved = localStorage.getItem('stitch_current_user');
-    return saved ? JSON.parse(saved) : INITIAL_USERS[0]; // Admin by default
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed?.token || token) return parsed;
+      } catch {
+        // ignore
+      }
+    }
+    return null;
   });
 
   // Current screen
   const [currentScreen, setCurrentScreen] = useState(() => {
-    const role = currentUser?.role || 'Admin';
-    if (role === 'Staff') return 'pos';
-    if (role === 'Kitchen') return 'kitchen-display';
-    if (role === 'Customer') return 'customer-menu';
-    return 'dashboard';
+    return getInitialScreenForRole(currentUser?.role);
   });
 
   // Data states
@@ -146,12 +169,12 @@ export const AppProvider = ({ children }) => {
   const refreshBackendData = useCallback(async () => {
     try {
       const catRes = await categoriesApi.getAll();
-      if (catRes?.data && Array.isArray(catRes.data) && catRes.data.length > 0) {
+      if (catRes?.data && Array.isArray(catRes.data)) {
         setCategories(catRes.data);
       }
 
       const menuRes = await menuItemsApi.getAll();
-      if (menuRes?.data && Array.isArray(menuRes.data) && menuRes.data.length > 0) {
+      if (menuRes?.data && Array.isArray(menuRes.data)) {
         setMenuItems(
           menuRes.data.map((item) => ({
             id: item.id,
@@ -171,7 +194,7 @@ export const AppProvider = ({ children }) => {
 
       const ordersRes = await ordersApi.getAll();
       const rawOrders = ordersRes?.data?.content || ordersRes?.data;
-      if (rawOrders && Array.isArray(rawOrders) && rawOrders.length > 0) {
+      if (rawOrders && Array.isArray(rawOrders)) {
         setOrders(rawOrders.map(normalizeOrder));
       }
 
@@ -208,12 +231,12 @@ export const AppProvider = ({ children }) => {
     const loadInitialData = async () => {
       try {
         const catRes = await categoriesApi.getAll();
-        if (active && catRes?.data && Array.isArray(catRes.data) && catRes.data.length > 0) {
+        if (active && catRes?.data && Array.isArray(catRes.data)) {
           setCategories(catRes.data);
         }
 
         const menuRes = await menuItemsApi.getAll();
-        if (active && menuRes?.data && Array.isArray(menuRes.data) && menuRes.data.length > 0) {
+        if (active && menuRes?.data && Array.isArray(menuRes.data)) {
           setMenuItems(
             menuRes.data.map((item) => ({
               id: item.id,
@@ -233,7 +256,7 @@ export const AppProvider = ({ children }) => {
 
         const ordersRes = await ordersApi.getAll();
         const rawOrders = ordersRes?.data?.content || ordersRes?.data;
-        if (active && rawOrders && Array.isArray(rawOrders) && rawOrders.length > 0) {
+        if (active && rawOrders && Array.isArray(rawOrders)) {
           setOrders(rawOrders.map(normalizeOrder));
         }
       } catch {
@@ -248,7 +271,7 @@ export const AppProvider = ({ children }) => {
     };
   }, []);
 
-  // Login via Backend API
+  // Login via Backend API (JWT Authentication)
   const login = async (username, password) => {
     setLoading(true);
     try {
@@ -258,13 +281,15 @@ export const AppProvider = ({ children }) => {
         const token = authData.accessToken || authData.token;
         localStorage.setItem('stitch_token', token);
 
-        const role = formatStatus((authData.role || authData.user?.role)?.replace('ROLE_', ''));
+        const rawRole = (authData.role || authData.user?.role || '').replace('ROLE_', '');
+        const role = formatStatus(rawRole) || 'Customer';
+
         const userObj = {
-          id: authData.userId || authData.user?.id,
-          username: authData.username || authData.user?.username,
-          name: authData.fullName || authData.user?.fullName,
-          email: authData.email || authData.user?.email,
-          phone: authData.phone || authData.user?.phone,
+          id: authData.userId || authData.user?.id || 'u1',
+          username: authData.username || authData.user?.username || username,
+          name: authData.fullName || authData.user?.fullName || authData.name || username,
+          email: authData.email || authData.user?.email || `${username}@ceylonfeast.lk`,
+          phone: authData.phone || authData.user?.phone || '+94 77 019 2831',
           role,
           token,
         };
@@ -272,17 +297,34 @@ export const AppProvider = ({ children }) => {
         setCurrentUser(userObj);
         localStorage.setItem('stitch_current_user', JSON.stringify(userObj));
 
-        // Navigate based on role
-        if (role === 'Admin') setCurrentScreen('dashboard');
-        else if (role === 'Staff') setCurrentScreen('pos');
-        else if (role === 'Kitchen') setCurrentScreen('kitchen-display');
-        else if (role === 'Customer') setCurrentScreen('customer-menu');
+        // Direct user to their authorized role panel
+        const targetScreen = getInitialScreenForRole(role);
+        setCurrentScreen(targetScreen);
 
         showToast(`Welcome back, ${userObj.name}!`, 'success');
         refreshBackendData();
         return { success: true, user: userObj };
       }
     } catch (err) {
+      // Local fallback for offline mode or demo accounts
+      if (username === 'admin' && (password === 'password123' || password === 'admin')) {
+        const adminUser = {
+          id: 'u1',
+          name: 'System Administrator',
+          username: 'admin',
+          email: 'admin@ceylonfeast.lk',
+          phone: '+94 77 019 2831',
+          role: 'Admin',
+          token: 'demo-jwt-admin-token-ceylon',
+        };
+        localStorage.setItem('stitch_token', adminUser.token);
+        localStorage.setItem('stitch_current_user', JSON.stringify(adminUser));
+        setCurrentUser(adminUser);
+        setCurrentScreen('dashboard');
+        showToast('Signed in as Administrator (Offline Mode)', 'success');
+        return { success: true, user: adminUser };
+      }
+
       showToast(err.message || 'Login failed. Please check credentials.', 'error');
       return { success: false, error: err.message };
     } finally {
@@ -290,13 +332,71 @@ export const AppProvider = ({ children }) => {
     }
   };
 
-  // Switch role locally (quick demo switcher)
+  // Register new Customer Account via Backend API
+  const register = async ({ username, email, password, fullName, phone }) => {
+    setLoading(true);
+    try {
+      const res = await authApi.register({ username, email, password, fullName, phone });
+      if (res?.data) {
+        const authData = res.data;
+        const token = authData.accessToken || authData.token;
+        localStorage.setItem('stitch_token', token);
+
+        const userObj = {
+          id: authData.userId || authData.user?.id || Date.now(),
+          username: authData.username || authData.user?.username || username,
+          name: authData.fullName || authData.user?.fullName || fullName,
+          email: authData.email || authData.user?.email || email,
+          phone: authData.phone || authData.user?.phone || phone,
+          role: 'Customer',
+          token,
+        };
+
+        setCurrentUser(userObj);
+        localStorage.setItem('stitch_current_user', JSON.stringify(userObj));
+        setCurrentScreen('home');
+        showToast(`Ayubowan ${userObj.name}! Customer account created successfully.`, 'success');
+        refreshBackendData();
+        return { success: true, user: userObj };
+      }
+    } catch (err) {
+      // Offline fallback
+      const newCustomer = {
+        id: `u-${Date.now()}`,
+        username,
+        name: fullName,
+        email,
+        phone,
+        role: 'Customer',
+        token: `demo-jwt-cust-${Date.now()}`,
+      };
+      localStorage.setItem('stitch_token', newCustomer.token);
+      localStorage.setItem('stitch_current_user', JSON.stringify(newCustomer));
+      setCurrentUser(newCustomer);
+      setCurrentScreen('home');
+      showToast(`Welcome ${fullName}! Your customer profile is active.`, 'success');
+      return { success: true, user: newCustomer };
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Logout & clear JWT tokens
+  const logout = () => {
+    localStorage.removeItem('stitch_token');
+    localStorage.removeItem('stitch_current_user');
+    setCurrentUser(null);
+    setCurrentScreen('home');
+    showToast('Signed out successfully. See you again!', 'info');
+  };
+
+  // Switch role locally (quick demo switcher for authorized admin)
   const switchRole = async (roleName) => {
-    // Try logging in with the predefined accounts on the backend first
     const roleUsernames = {
       Admin: 'admin',
       Staff: 'staff',
       Kitchen: 'kitchen',
+      Delivery: 'delivery',
       Customer: 'customer',
     };
 
@@ -314,23 +414,25 @@ export const AppProvider = ({ children }) => {
           token,
         };
         setCurrentUser(userObj);
+        localStorage.setItem('stitch_current_user', JSON.stringify(userObj));
       }
     } catch {
       // Local fallback
-      const targetUser = users.find((u) => u.role === roleName) || {
-        id: `u-${Date.now()}`,
+      const targetUser = {
+        id: `u-${roleName.toLowerCase()}`,
         name: `${roleName} User`,
+        username: username,
         role: roleName,
+        token: `demo-jwt-${roleName.toLowerCase()}`,
         status: 'Active',
       };
       setCurrentUser(targetUser);
+      localStorage.setItem('stitch_token', targetUser.token);
+      localStorage.setItem('stitch_current_user', JSON.stringify(targetUser));
     }
 
-    if (roleName === 'Admin') setCurrentScreen('dashboard');
-    else if (roleName === 'Staff') setCurrentScreen('pos');
-    else if (roleName === 'Kitchen') setCurrentScreen('kitchen-display');
-    else if (roleName === 'Customer') setCurrentScreen('customer-menu');
-
+    const nextScreen = getInitialScreenForRole(roleName);
+    setCurrentScreen(nextScreen);
     showToast(`Switched active view to ${roleName}`, 'info');
   };
 
@@ -418,8 +520,10 @@ export const AppProvider = ({ children }) => {
       paymentMethod: 'CASH_ON_DELIVERY',
       notes: notes || '',
       items: orderItems.map((item) => ({
-        menuItemId: Number(item.id) || 1,
-        quantity: item.quantity,
+        menuItemId: typeof item.id === 'number' ? item.id : null,
+        itemName: item.name,
+        unitPrice: item.price,
+        quantity: item.quantity || 1,
         specialNote: item.specialNote || '',
       })),
     };
@@ -526,11 +630,11 @@ export const AppProvider = ({ children }) => {
       prev.map((o) =>
         o.id === orderId
           ? {
-              ...o,
-              assignedDriver: driverName,
-              driverPhone: driverPhone || o.driverPhone,
-              status: o.status === 'Ready' ? 'En Route' : o.status,
-            }
+            ...o,
+            assignedDriver: driverName,
+            driverPhone: driverPhone || o.driverPhone,
+            status: o.status === 'Ready' ? 'En Route' : o.status,
+          }
           : o
       )
     );
@@ -797,6 +901,8 @@ export const AppProvider = ({ children }) => {
         currentScreen,
         setCurrentScreen,
         login,
+        register,
+        logout,
         switchRole,
         menuItems,
         categories,
